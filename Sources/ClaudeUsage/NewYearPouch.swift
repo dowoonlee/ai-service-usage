@@ -76,7 +76,7 @@ enum NewYearPouch {
             }
         }
         var limited: Bool { self == .hat || self == .sunrise || self == .knot }
-        var flavorText: String? {
+        var flavorText: String {
             switch self {
             case .coin2999: "range(1, 3000). 마지막 숫자는 언제나 범위 밖입니다."
             case .coin3001: "0부터 3000까지 셌더니 하나 더 들어갔습니다."
@@ -86,7 +86,14 @@ enum NewYearPouch {
             case .coin5001: "5,000개를 요청했더니 AI가 하나 더 줬습니다. 잔액까지 검증했습니다."
             case .coin5007: "재시도마다 1코인. 일곱 번 만에 빌드가 통과했습니다."
             case .coin5120: "5 KiB로 잡았습니다. 지갑에도 1 KiB는 1,024입니다."
-            default: nil
+            case .vp3000: "강화용 VP를 배포했습니다. 랭킹 환경에는 반영되지 않습니다."
+            case .petTicket: "뽑기 요청 10건을 큐에 넣었습니다. 이제 실행만 누르세요."
+            case .vp5000: "VP는 빌드에 성공했습니다. 펫 강화까지 보장하진 않습니다."
+            case .premiumTicket: "프리미엄 빌드 5회분. 어떤 펫이 나올지는 실행해봐야 압니다."
+            case .hat: "복을 머리에 올렸습니다. 포춘 캐시 적중."
+            case .sunrise: "새해 일출이 배포됐습니다. 이번 변경은 화면에 바로 반영됩니다."
+            case .knot: "금빛 매듭을 펫에 연결했습니다. 의존성은 필요 없습니다."
+            case .duplicateVP: "한정 아이템 3종이 이미 설치돼 있어, 중복 대신 VP로 지급했습니다."
             }
         }
         var symbol: String {
