@@ -34,6 +34,7 @@ struct GachaView: View {
 
     enum Tab: String, CaseIterable, Identifiable {
         case home = "트레이너 메뉴"
+        case newYearPouch = "신년 복주머니"
         case dex = "펫 도감", party = "차트 파티", shop = "펫 뽑기", enhance = "펫 강화"
         case gym = "도장", arena = "아레나", team = "배틀 팀", history = "랭크전 전적"
         case ranking = "사용량 랭킹", guild = "길드"
@@ -115,6 +116,8 @@ struct GachaView: View {
 
     @ViewBuilder private var destinationContent: some View {
         switch navigation.tab {
+        case .newYearPouch:
+            NewYearPouchView()
         case .home, .dex:
             ScrollViewReader { reader in
                 ScrollView {

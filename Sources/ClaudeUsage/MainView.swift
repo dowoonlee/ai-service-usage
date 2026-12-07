@@ -274,6 +274,7 @@ struct MainView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             topBar
+            NewYearPouchEntry(compact: true) { GachaWindowController.shared.present(tab: .newYearPouch) }
             // 아무 소스도 연결 안 된 신규 사용자에게만 1회 소개 — "게임만 보고 왔는데 왜 Claude?" 해소.
             // Claude/Cursor 중 하나라도 연결되면 자동으로 사라지므로 기존 사용자에겐 노출되지 않는다.
             if !introDismissed, vm.claudeNeedsLogin, vm.cursorNeedsSetup, vm.codexCurrent == nil {

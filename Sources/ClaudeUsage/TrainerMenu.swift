@@ -25,6 +25,7 @@ struct TrainerMenu: View {
                         Label("트레이너 메뉴", systemImage: "square.grid.2x2").font(.headline)
                     }.buttonStyle(.plain)
                     Divider()
+                    NewYearPouchEntry(compact: true) { open(.newYearPouch) }
                     ForEach(Tab.groups, id: \.title) { group in
                         VStack(alignment: .leading, spacing: 1) {
                             groupLabel(group.title, icon: group.icon)
@@ -35,6 +36,7 @@ struct TrainerMenu: View {
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     camp
+                    NewYearPouchEntry { open(.newYearPouch) }
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                         ForEach(Tab.groups, id: \.title) { group in
                             VStack(alignment: .leading, spacing: 2) {

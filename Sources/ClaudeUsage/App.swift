@@ -112,6 +112,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if AppEnv.isSandboxed && CommandLine.arguments.contains("--trainer-menu") {
             GachaWindowController.shared.present(tab: .home)
         }
+        if NewYearPouchPreview.enabled {
+            GachaWindowController.shared.present(tab: .newYearPouch)
+        }
         // 로컬 미리보기 — `AIUSAGE_ANNOUNCE_DEMO=1 swift run` 이면 샘플 공지 창을 즉시 띄운다.
         // 번들/Supabase 없는 dev 실행에서도 UI 확인용. 정상 경로엔 영향 없음.
         if ProcessInfo.processInfo.environment["AIUSAGE_ANNOUNCE_DEMO"] != nil {
