@@ -7,10 +7,14 @@ final class NewYearPouchTests: XCTestCase {
     func testOrdinaryRewardsUseUpdatedAmountsAndExistingOdds() {
         let prizes = NewYearPouch.Prize.allCases.filter { !$0.limited && $0.weight > 0 }
         XCTAssertEqual(prizes.map(\.title), [
-            "코인 3,000", "코인 5,000", "강화용 VP 3,000",
+            "코인 3,001", "코인 4,999", "강화용 VP 3,000",
             "일반 펫 뽑기권 10장", "강화용 VP 5,000", "프리미엄 펫 뽑기권 5장",
         ])
         XCTAssertEqual(prizes.map(\.weight), [320, 220, 200, 100, 80, 40])
+        XCTAssertEqual(prizes.compactMap(\.flavorText), [
+            "0부터 3000까지 셌더니 하나 더 들어갔습니다.",
+            "range(1, 5000)으로 지급했습니다. 마지막 숫자는 미포함입니다.",
+        ])
     }
 
     func testCalendarWindows() {

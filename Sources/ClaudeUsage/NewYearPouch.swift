@@ -33,12 +33,12 @@ enum NewYearPouch {
     }
 
     enum Prize: String, CaseIterable, Identifiable {
-        case coin3000, coin5000, vp3000, petTicket, vp5000, premiumTicket, hat, sunrise, knot, duplicateVP
+        case coin3001, coin4999, vp3000, petTicket, vp5000, premiumTicket, hat, sunrise, knot, duplicateVP
         var id: Self { self }
         var weight: Int {
             switch self {
-            case .coin3000: 320
-            case .coin5000: 220
+            case .coin3001: 320
+            case .coin4999: 220
             case .vp3000: 200
             case .petTicket: 100
             case .vp5000: 80
@@ -51,8 +51,8 @@ enum NewYearPouch {
         }
         var title: String {
             switch self {
-            case .coin3000: "코인 3,000"
-            case .coin5000: "코인 5,000"
+            case .coin3001: "코인 3,001"
+            case .coin4999: "코인 4,999"
             case .vp3000: "강화용 VP 3,000"
             case .petTicket: "일반 펫 뽑기권 10장"
             case .vp5000: "강화용 VP 5,000"
@@ -64,9 +64,16 @@ enum NewYearPouch {
             }
         }
         var limited: Bool { self == .hat || self == .sunrise || self == .knot }
+        var flavorText: String? {
+            switch self {
+            case .coin3001: "0부터 3000까지 셌더니 하나 더 들어갔습니다."
+            case .coin4999: "range(1, 5000)으로 지급했습니다. 마지막 숫자는 미포함입니다."
+            default: nil
+            }
+        }
         var symbol: String {
             switch self {
-            case .coin3000, .coin5000: "circle.hexagongrid.fill"
+            case .coin3001, .coin4999: "circle.hexagongrid.fill"
             case .vp3000, .vp5000, .duplicateVP: "hammer.fill"
             case .petTicket, .premiumTicket: "ticket.fill"
             case .hat: "gift.fill"

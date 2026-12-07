@@ -174,6 +174,13 @@ struct NewYearPouchView: View {
             Image(systemName: result.prize.symbol).font(.system(size: 31, weight: .semibold))
             Text(result.prize.title).font(.caption.bold()).multilineTextAlignment(.center)
             if special { Text(result.guaranteed ? "천장 확정" : "신년 한정").font(.caption2.bold()) }
+            if let flavorText = result.prize.flavorText {
+                Text(flavorText)
+                    .font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Dawn.pale.opacity(0.84))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(10)
         .frame(width: 156)
