@@ -1666,5 +1666,15 @@
                  type="application/octet-stream"
                  sparkle:edSignature="NN2L5krA69GpcsR9c7Ihl8Y90uBVeFd8mHQwGJBWPtjlqlMacYxcbPl7r0ZS903gN8EQxK8koQPSAj966IITDg==" length="9512769" />
     </item>
+    <item>
+      <title>v0.21.1</title>
+      <pubDate>Mon, 07 Dec 2026 06:29:24 +0000</pubDate>
+      <sparkle:version>0.21.1</sparkle:version>
+      <sparkle:shortVersionString>0.21.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/dowoonlee/ai-service-usage/releases/download/v0.21.1/AIUsage.zip"
+                 type="application/octet-stream"
+                 sparkle:edSignature="GyWK5WbjnBWQh3L9dqYg4b76R+s2WXEGMaaku9fuUNS2cNpB7VLBoHKN9R+TcuM0kJo6fq1I4zMg0GCYuMHtDA==" length="9549337" />
+    </item>
   </channel>
 </rss>
