@@ -1,5 +1,6 @@
 // POST /fortune
 // 오늘의 개발 운세 — 단일 호출로 fetch + (캐시 미스 시) Claude 호출 + save 모두 처리.
+// Claude가 실패하면(크레딧 소진·장애·키 누락) OpenAI(`OPENAI_API_KEY`, ./openai.ts)로 폴백한다.
 //
 // 보안 모델:
 //   * Claude 키는 `Deno.env.get("ANTHROPIC_API_KEY")` 로 — 앱 바이너리에 절대 노출되지 않음.
@@ -17,6 +18,7 @@ import { getDb } from "../_shared/db.ts";
 import { verifyHmac } from "../_shared/hmac.ts";
 import { isValidUUID } from "../_shared/validation.ts";
 import { MODEL_LABEL, generateFortune } from "./claude.ts";
+import { OPENAI_MODEL_LABEL, generateFortuneOpenAI } from "./openai.ts";
 import { fortuneSeasonHint } from "../_shared/season.ts";
 
 interface FortunePayload {
@@ -100,7 +102,9 @@ Deno.serve(async (req: Request) => {
     console.error("fortune select failed", selErr);
     return errorResponse(500, "select_failed");
   }
-  if (existing && existing.model === MODEL_LABEL) {
+  // 폴백 라벨도 hit — 아니면 Claude가 죽어 있는 동안 창을 열 때마다 두 API를 다시 호출하고
+  // 같은 날 운세 문장이 계속 바뀐다. Claude가 복구돼도 그날은 폴백 글이 유지된다(다음 날부터 Claude).
+  if (existing && (existing.model === MODEL_LABEL || existing.model === OPENAI_MODEL_LABEL)) {
     return jsonResponse({
       row: rowResponse(existing, /* cached */ true),
     });
@@ -122,10 +126,11 @@ Deno.serve(async (req: Request) => {
     return errorResponse(400, "daily_json_not_json");
   }
 
-  // 3) Claude 호출
+  // 3) Claude 호출 — 실패하면 OpenAI 폴백
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) {
-    console.error("ANTHROPIC_API_KEY env missing");
+  const openaiKey = Deno.env.get("OPENAI_API_KEY");
+  if (!apiKey && !openaiKey) {
+    console.error("ANTHROPIC_API_KEY and OPENAI_API_KEY env both missing");
     return errorResponse(503, "claude_not_configured");
   }
 
@@ -142,21 +147,45 @@ Deno.serve(async (req: Request) => {
     .map((r) => r.fortune_text)
     .filter((x): x is string => typeof x === "string");
 
-  let fortuneText: string;
-  try {
-    const gen = await generateFortune(saju, daily, apiKey, {
-      baseUrl: Deno.env.get("ANTHROPIC_BASE_URL") || undefined,
-      workspaceId: Deno.env.get("ANTHROPIC_WORKSPACE_ID") || undefined,
-      recentTexts,
-      seasonHint: fortuneSeasonHint(new Date()),
-    });
-    fortuneText = gen.text;
-    // 본문은 남기지 않는다 — 모델·종료 사유·토큰 수만.
-    console.log(`fortune claude model=${gen.model} stop=${gen.stopReason} in=${gen.inputTokens} out=${gen.outputTokens}`);
-  } catch (e) {
-    console.error("Claude call failed", e);
-    const msg = e instanceof Error ? e.message : "unknown";
-    return errorResponse(502, `claude_error: ${msg.slice(0, 200)}`);
+  const seasonHint = fortuneSeasonHint(new Date());
+  let fortuneText: string | null = null;
+  let modelLabel = MODEL_LABEL;
+  let claudeErr = "not_configured";
+  if (apiKey) {
+    try {
+      const gen = await generateFortune(saju, daily, apiKey, {
+        baseUrl: Deno.env.get("ANTHROPIC_BASE_URL") || undefined,
+        workspaceId: Deno.env.get("ANTHROPIC_WORKSPACE_ID") || undefined,
+        recentTexts,
+        seasonHint,
+      });
+      fortuneText = gen.text;
+      // 본문은 남기지 않는다 — 모델·종료 사유·토큰 수만.
+      console.log(`fortune claude model=${gen.model} stop=${gen.stopReason} in=${gen.inputTokens} out=${gen.outputTokens}`);
+    } catch (e) {
+      console.error("Claude call failed", e);
+      claudeErr = e instanceof Error ? e.message : "unknown";
+    }
+  } else {
+    console.error("ANTHROPIC_API_KEY env missing");
+  }
+
+  if (fortuneText === null) {
+    if (!openaiKey) {
+      console.error("OPENAI_API_KEY env missing — no fallback");
+      return errorResponse(502, `claude_error: ${claudeErr.slice(0, 200)}`);
+    }
+    try {
+      const gen = await generateFortuneOpenAI(saju, daily, openaiKey, { recentTexts, seasonHint });
+      fortuneText = gen.text;
+      modelLabel = OPENAI_MODEL_LABEL;
+      console.log(`fortune openai fallback model=${gen.model} stop=${gen.stopReason} in=${gen.inputTokens} out=${gen.outputTokens}`);
+    } catch (e) {
+      console.error("OpenAI fallback failed", e);
+      const msg = e instanceof Error ? e.message : "unknown";
+      // 두 원인을 모두 싣는다 — 클라 로그만 보고도 어느 쪽이 왜 죽었는지 알 수 있게.
+      return errorResponse(502, `claude_error: ${claudeErr.slice(0, 120)} | openai_error: ${msg.slice(0, 120)}`);
+    }
   }
 
   // 4) row upsert. 프롬프트 버전이 바뀐 날에는 기존 캐시를 새 문장으로 갱신한다.
@@ -166,7 +195,7 @@ Deno.serve(async (req: Request) => {
       fortune_date: p.date,
       saju_json: saju,
       fortune_text: fortuneText,
-      model: MODEL_LABEL,
+      model: modelLabel,
     },
     { onConflict: "device_id,fortune_date" },
   );
@@ -181,7 +210,7 @@ Deno.serve(async (req: Request) => {
       fortuneDate: p.date,
       sajuJson: p.sajuJson,
       fortuneText,
-      model: MODEL_LABEL,
+      model: modelLabel,
       createdAt: new Date().toISOString(),
       cached: false,
     },
