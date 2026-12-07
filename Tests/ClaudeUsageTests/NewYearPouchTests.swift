@@ -12,13 +12,22 @@ final class NewYearPouchTests: XCTestCase {
         XCTAssertEqual(small.map(\.weight), [80, 80, 80, 80])
         XCTAssertEqual(large.map(\.weight), [55, 55, 55, 55])
         XCTAssertEqual(Set((small + large).map(\.flavorText)).count, 8)
-        let prizes = NewYearPouch.Prize.allCases.filter {
-            !$0.limited && $0.weight > 0 && !(small + large).contains($0)
-        }
-        XCTAssertEqual(prizes.map(\.title), [
-            "강화용 VP 3,000", "일반 펫 뽑기권 10장", "강화용 VP 5,000", "프리미엄 펫 뽑기권 5장",
+        let smallVP = NewYearPouch.Prize.smallVP
+        let largeVP = NewYearPouch.Prize.largeVP
+        let compensation = NewYearPouch.Prize.duplicateCompensation
+        XCTAssertEqual(smallVP.map(\.title), [
+            "강화용 VP 2,970", "강화용 VP 2,997", "강화용 VP 3,003", "강화용 VP 3,030",
         ])
-        XCTAssertEqual(prizes.map(\.weight), [200, 100, 80, 40])
+        XCTAssertEqual(largeVP.map(\.title), [
+            "강화용 VP 4,960", "강화용 VP 4,997", "강화용 VP 5,003", "강화용 VP 5,040",
+        ])
+        XCTAssertEqual(compensation.map(\.title), [
+            "강화용 VP 1,152", "강화용 VP 1,199", "강화용 VP 1,201", "강화용 VP 1,248",
+        ])
+        XCTAssertEqual(smallVP.map(\.weight), [50, 50, 50, 50])
+        XCTAssertEqual(largeVP.map(\.weight), [20, 20, 20, 20])
+        XCTAssertEqual(compensation.map(\.weight), [0, 0, 0, 0])
+        XCTAssertEqual([NewYearPouch.Prize.petTicket.weight, NewYearPouch.Prize.premiumTicket.weight], [100, 40])
     }
 
     func testEveryPrizeHasItsOwnRevealLine() {
@@ -101,7 +110,9 @@ final class NewYearPouchTests: XCTestCase {
             XCTAssertTrue(result.prize.limited)
             XCTAssertTrue(owned.insert(result.prize).inserted)
         }
-        XCTAssertEqual(NewYearPouch.draw(number: 21, owned: owned, using: &rng).prize, .duplicateVP)
+        let duplicate = NewYearPouch.draw(number: 21, owned: owned, using: &rng)
+        XCTAssertTrue(duplicate.guaranteed)
+        XCTAssertTrue(NewYearPouch.Prize.duplicateCompensation.contains(duplicate.prize))
         XCTAssertFalse(NewYearPouch.draw(number: 8, owned: owned, using: &rng).guaranteed)
         XCTAssertEqual(NewYearPouch.Prize.allCases.reduce(0) { $0 + $1.weight }, 1_000)
     }

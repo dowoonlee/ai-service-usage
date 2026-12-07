@@ -234,7 +234,7 @@ struct NewYearPouchView: View {
     private var prizeList: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("복주머니 구성품").font(.headline)
-            Text("7·14·21번째 개봉에서 미보유 한정 보상 확정. 한정 3종을 모두 보유한 경우 강화용 VP 1,200으로 대체합니다.")
+            Text("7·14·21번째 개봉에서 미보유 한정 보상 확정. 한정 3종을 모두 보유하면 강화용 VP 1,152~1,248 중 하나로 대체합니다.")
                 .font(.caption).foregroundStyle(.secondary)
             ForEach(NewYearPouch.Prize.allCases.filter { $0.weight > 0 }) { prize in
                 HStack {
