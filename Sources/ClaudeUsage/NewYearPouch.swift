@@ -35,14 +35,14 @@ enum NewYearPouch {
     enum Prize: String, CaseIterable, Identifiable {
         case coin2999, coin3001, coin3072, coin3141
         case coin4999, coin5001, coin5007, coin5120
-        case vp2970, vp2997, vp3003, vp3030
+        case vp2970, vp2997, vp3000, vp3003, vp3030
         case vp4960, vp4997, vp5003, vp5040
         case fallback1152, fallback1199, fallback1201, fallback1248
         case petTicket, premiumTicket, hat, sunrise, knot
 
         static let smallCoins: [Self] = [.coin2999, .coin3001, .coin3072, .coin3141]
         static let largeCoins: [Self] = [.coin4999, .coin5001, .coin5007, .coin5120]
-        static let smallVP: [Self] = [.vp2970, .vp2997, .vp3003, .vp3030]
+        static let smallVP: [Self] = [.vp2970, .vp2997, .vp3000, .vp3003, .vp3030]
         static let largeVP: [Self] = [.vp4960, .vp4997, .vp5003, .vp5040]
         static let duplicateCompensation: [Self] = [.fallback1152, .fallback1199, .fallback1201, .fallback1248]
         var id: Self { self }
@@ -51,7 +51,7 @@ enum NewYearPouch {
             // Four equally likely outcomes in each bucket. Bucket totals stay at 32% and 22%.
             case .coin2999, .coin3001, .coin3072, .coin3141: 80
             case .coin4999, .coin5001, .coin5007, .coin5120: 55
-            case .vp2970, .vp2997, .vp3003, .vp3030: 50
+            case .vp2970, .vp2997, .vp3000, .vp3003, .vp3030: 40
             case .petTicket: 100
             case .vp4960, .vp4997, .vp5003, .vp5040: 20
             case .premiumTicket: 40
@@ -73,6 +73,7 @@ enum NewYearPouch {
             case .coin5120: "코인 5,120"
             case .vp2970: "강화용 VP 2,970"
             case .vp2997: "강화용 VP 2,997"
+            case .vp3000: "강화용 VP 3,000"
             case .vp3003: "강화용 VP 3,003"
             case .vp3030: "강화용 VP 3,030"
             case .petTicket: "일반 펫 뽑기권 10장"
@@ -103,10 +104,11 @@ enum NewYearPouch {
             case .coin5120: "5 KiB로 잡았습니다. 지갑에도 1 KiB는 1,024입니다."
             case .vp2970: "3,000의 99%까지 올라왔습니다. 이번엔 로딩 바도 같이 끝났습니다."
             case .vp2997: "3,000에서 실패한 테스트 3개를 뺐습니다. 나머지는 통과했습니다."
+            case .vp3000: "Git loves you 3000"
             case .vp3003: "리뷰 코멘트 3건을 반영했더니 VP도 3점 늘었습니다."
             case .vp3030: "성능 개선 1%가 적용됐습니다. 결과는 3,030 VP입니다."
             case .petTicket: "뽑기 요청 10건을 큐에 넣었습니다. 이제 실행만 누르세요."
-            case .vp4960: "0x1360을 10진수로 바꿨습니다. VP는 4,960으로 표시합니다."
+            case .vp4960: "0x1360"
             case .vp4997: "리뷰에서 3점을 덜어냈습니다. 변경 요청은 이제 없습니다."
             case .vp5003: "5,000 VP 요청을 세 번 재시도했습니다. 재시도 수당은 3점입니다."
             case .vp5040: "7!을 계산했더니 5,040이 나왔습니다. 팩토리얼도 강화에 씁니다."
@@ -124,7 +126,7 @@ enum NewYearPouch {
             switch self {
             case .coin2999, .coin3001, .coin3072, .coin3141,
                  .coin4999, .coin5001, .coin5007, .coin5120: "circle.hexagongrid.fill"
-            case .vp2970, .vp2997, .vp3003, .vp3030,
+            case .vp2970, .vp2997, .vp3000, .vp3003, .vp3030,
                  .vp4960, .vp4997, .vp5003, .vp5040,
                  .fallback1152, .fallback1199, .fallback1201, .fallback1248: "hammer.fill"
             case .petTicket, .premiumTicket: "ticket.fill"

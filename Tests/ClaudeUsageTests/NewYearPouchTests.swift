@@ -16,7 +16,7 @@ final class NewYearPouchTests: XCTestCase {
         let largeVP = NewYearPouch.Prize.largeVP
         let compensation = NewYearPouch.Prize.duplicateCompensation
         XCTAssertEqual(smallVP.map(\.title), [
-            "강화용 VP 2,970", "강화용 VP 2,997", "강화용 VP 3,003", "강화용 VP 3,030",
+            "강화용 VP 2,970", "강화용 VP 2,997", "강화용 VP 3,000", "강화용 VP 3,003", "강화용 VP 3,030",
         ])
         XCTAssertEqual(largeVP.map(\.title), [
             "강화용 VP 4,960", "강화용 VP 4,997", "강화용 VP 5,003", "강화용 VP 5,040",
@@ -24,7 +24,9 @@ final class NewYearPouchTests: XCTestCase {
         XCTAssertEqual(compensation.map(\.title), [
             "강화용 VP 1,152", "강화용 VP 1,199", "강화용 VP 1,201", "강화용 VP 1,248",
         ])
-        XCTAssertEqual(smallVP.map(\.weight), [50, 50, 50, 50])
+        XCTAssertEqual(smallVP.map(\.weight), [40, 40, 40, 40, 40])
+        XCTAssertEqual(NewYearPouch.Prize.vp3000.flavorText, "Git loves you 3000")
+        XCTAssertEqual(NewYearPouch.Prize.vp4960.flavorText, "0x1360")
         XCTAssertEqual(largeVP.map(\.weight), [20, 20, 20, 20])
         XCTAssertEqual(compensation.map(\.weight), [0, 0, 0, 0])
         XCTAssertEqual([NewYearPouch.Prize.petTicket.weight, NewYearPouch.Prize.premiumTicket.weight], [100, 40])
