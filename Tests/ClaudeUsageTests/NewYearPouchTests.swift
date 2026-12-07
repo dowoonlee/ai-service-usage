@@ -4,6 +4,15 @@ import XCTest
 @testable import ClaudeUsage
 
 final class NewYearPouchTests: XCTestCase {
+    func testOrdinaryRewardsUseUpdatedAmountsAndExistingOdds() {
+        let prizes = NewYearPouch.Prize.allCases.filter { !$0.limited && $0.weight > 0 }
+        XCTAssertEqual(prizes.map(\.title), [
+            "코인 3,000", "코인 5,000", "강화용 VP 3,000",
+            "일반 펫 뽑기권 10장", "강화용 VP 5,000", "프리미엄 펫 뽑기권 5장",
+        ])
+        XCTAssertEqual(prizes.map(\.weight), [320, 220, 200, 100, 80, 40])
+    }
+
     func testCalendarWindows() {
         XCTAssertEqual(NewYearPouch.phase(on: "2026-12-31"), .upcoming)
         XCTAssertEqual(NewYearPouch.phase(on: "2027-01-01"), .collecting)

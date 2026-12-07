@@ -33,15 +33,15 @@ enum NewYearPouch {
     }
 
     enum Prize: String, CaseIterable, Identifiable {
-        case coin300, coin600, vp300, petTicket, vp700, premiumTicket, hat, sunrise, knot, duplicateVP
+        case coin3000, coin5000, vp3000, petTicket, vp5000, premiumTicket, hat, sunrise, knot, duplicateVP
         var id: Self { self }
         var weight: Int {
             switch self {
-            case .coin300: 320
-            case .coin600: 220
-            case .vp300: 200
+            case .coin3000: 320
+            case .coin5000: 220
+            case .vp3000: 200
             case .petTicket: 100
-            case .vp700: 80
+            case .vp5000: 80
             case .premiumTicket: 40
             case .hat: 20
             case .sunrise: 15
@@ -51,12 +51,12 @@ enum NewYearPouch {
         }
         var title: String {
             switch self {
-            case .coin300: "코인 300"
-            case .coin600: "코인 600"
-            case .vp300: "강화용 VP 300"
-            case .petTicket: "일반 펫 뽑기권 1장"
-            case .vp700: "강화용 VP 700"
-            case .premiumTicket: "프리미엄 펫 뽑기권 1장"
+            case .coin3000: "코인 3,000"
+            case .coin5000: "코인 5,000"
+            case .vp3000: "강화용 VP 3,000"
+            case .petTicket: "일반 펫 뽑기권 10장"
+            case .vp5000: "강화용 VP 5,000"
+            case .premiumTicket: "프리미엄 펫 뽑기권 5장"
             case .hat: "복주머니 머리장식"
             case .sunrise: "새해 일출 카드 배경"
             case .knot: "금빛 매듭 펫 이펙트"
@@ -66,8 +66,8 @@ enum NewYearPouch {
         var limited: Bool { self == .hat || self == .sunrise || self == .knot }
         var symbol: String {
             switch self {
-            case .coin300, .coin600: "circle.hexagongrid.fill"
-            case .vp300, .vp700, .duplicateVP: "hammer.fill"
+            case .coin3000, .coin5000: "circle.hexagongrid.fill"
+            case .vp3000, .vp5000, .duplicateVP: "hammer.fill"
             case .petTicket, .premiumTicket: "ticket.fill"
             case .hat: "gift.fill"
             case .sunrise: "sun.horizon.fill"
