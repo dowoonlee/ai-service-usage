@@ -2247,7 +2247,23 @@ actor RankingAPI {
     // MARK: - 펫 강화 (pet-enhance) — 서버 authoritative RNG·VP
 
     /// 강화소 진입 상태 — 가용 VP + 강화 레벨 + 완화 아이템 + 진행 중 이벤트.
+    struct VPReward: Decodable, Identifiable, Sendable {
+        let id: Int
+        let amount: Int
+        let grantKey: String
+        let date: Date
+
+        var label: String {
+            guard grantKey.hasPrefix("weekly-vp-"),
+                  let tier = grantKey.split(separator: "-").last,
+                  let day = Int(tier), (3...7).contains(day) else { return "강화용 VP 지급" }
+            return "주간 연속 사용 · \(day)일차"
+        }
+    }
+
     struct EnhanceStateResponse: Decodable, Sendable {
+        let vpRewardHistory: [VPReward]?
+
         let availableVp: Int
         let totalCoins: Int
         let grantedVp: Int

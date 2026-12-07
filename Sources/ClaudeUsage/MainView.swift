@@ -254,6 +254,23 @@ struct MainView: View {
     /// 첫 소개 배너를 닫았는지. 신규 설치 전용이라 @AppStorage 로컬 플래그로 충분(서버 백업 불필요).
     @AppStorage("intro.dismissed") private var introDismissed = false
 
+    private enum RewardCurrency: String, Identifiable {
+        case coin = "코인", rp = "RP", vp = "강화용 VP"
+        var id: Self { self }
+    }
+
+    @State private var rewardCurrency: RewardCurrency?
+    @AppStorage("rewards.coin.seen", store: AppEnv.defaults) private var coinSeen = 0.0
+    @AppStorage("rewards.rp.seen", store: AppEnv.defaults) private var rpSeen = 0.0
+    @AppStorage("rewards.vp.seen", store: AppEnv.defaults) private var vpSeen = 0
+
+    private var vpState: RankingAPI.EnhanceStateResponse? {
+        guard settings.rankingRegistered, vm.enhanceRewardsDeviceID == settings.rankingDeviceID else { return nil }
+        return vm.enhanceRewards
+    }
+
+    private var rpRewards: [RPHistoryEntry] { settings.rpHistory.filter { $0.amount > 0 } }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             topBar
@@ -319,16 +336,17 @@ struct MainView: View {
                     .foregroundStyle(.secondary)
                 versionChip
                 Spacer()
-                HStack(spacing: 3) {
+                rewardButton(.coin, balance: settings.coins, unread: (settings.coinRewardHistory.last?.date.timeIntervalSinceReferenceDate ?? 0) > coinSeen) {
                     CoinIcon(size: 12)
-                    Text("\(settings.coins)")
                 }
-                .help("코인 잔액")
-                HStack(spacing: 3) {
+                rewardButton(.rp, balance: settings.rp, unread: (rpRewards.last?.date.timeIntervalSinceReferenceDate ?? 0) > rpSeen) {
                     Image(systemName: "diamond.fill").foregroundStyle(.cyan)
-                    Text("\(settings.rp)")
                 }
-                .help("RP 잔액")
+                if settings.rankingRegistered {
+                    rewardButton(.vp, balance: vpState?.availableVp, unread: (vpState?.vpRewardHistory?.first?.id ?? 0) > vpSeen) {
+                        Image(systemName: "hammer.fill").foregroundStyle(AppColors.gold)
+                    }
+                }
                 if vm.claudeLoading || vm.cursorLoading || vm.codexLoading {
                     ProgressView().controlSize(.mini)
                 }
@@ -357,6 +375,123 @@ struct MainView: View {
             .font(.system(size: 11))
             .controlSize(.small)
             panelShortcuts
+        }
+    }
+
+    private func rewardButton<Icon: View>(
+        _ currency: RewardCurrency, balance: Int?, unread: Bool, @ViewBuilder icon: () -> Icon
+    ) -> some View {
+        Button {
+            rewardCurrency = currency
+        } label: {
+            HStack(spacing: 3) {
+                icon()
+                Text(balance?.formatted() ?? "–")
+                if unread {
+                    Circle().fill(Color.red).frame(width: 5, height: 5)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .help("\(currency.rawValue) 지급 내역")
+        .accessibilityLabel("\(currency.rawValue) \(balance?.formatted() ?? "잔액 미확인")\(unread ? ", 새 지급 내역 있음" : "")")
+        .popover(isPresented: Binding(
+            get: { rewardCurrency == currency },
+            set: { if !$0, rewardCurrency == currency { rewardCurrency = nil } }
+        )) {
+            rewardHistory(currency)
+        }
+    }
+
+    private func rewardHistory(_ currency: RewardCurrency) -> some View {
+        let rows = rewardRows(currency)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("\(currency.rawValue) 지급 내역").font(.headline)
+                Spacer()
+                Button("닫기") { rewardCurrency = nil }
+            }
+            if currency == .vp {
+                Text("강화에만 쓸 수 있으며 랭킹 점수는 오르지 않습니다.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Divider()
+            if rows.isEmpty {
+                Text(currency == .vp && vpState?.vpRewardHistory == nil
+                     ? (vm.enhanceRewardsLoadFailed ? "지급 내역을 불러오지 못했습니다." : "표시할 지급 내역이 아직 없습니다.")
+                     : "아직 지급 내역이 없습니다.")
+                    .font(.callout).foregroundStyle(.secondary)
+            } else {
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(rows) { row in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.label).font(.callout)
+                                    Text(row.date.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("+\(row.amount.formatted())").font(.callout.weight(.semibold)).monospacedDigit()
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 245)
+            }
+        }
+        .padding(14)
+        .frame(width: 300)
+        .task {
+            if currency == .vp { await vm.refreshEnhanceRewards() }
+        }
+        .onChange(of: rows.first?.id, initial: true) { _, _ in
+            switch currency {
+            case .coin:
+                coinSeen = max(coinSeen, rows.first?.date.timeIntervalSinceReferenceDate ?? 0)
+            case .rp:
+                rpSeen = max(rpSeen, rows.first?.date.timeIntervalSinceReferenceDate ?? 0)
+            case .vp:
+                vpSeen = max(vpSeen, vpState?.vpRewardHistory?.first?.id ?? 0)
+            }
+        }
+    }
+
+    private struct RewardRow: Identifiable {
+        let id: String
+        let label: String
+        let date: Date
+        let amount: Int
+    }
+
+    private func rewardRows(_ currency: RewardCurrency) -> [RewardRow] {
+        switch currency {
+        case .vp:
+            return (vpState?.vpRewardHistory ?? []).map {
+                RewardRow(id: String($0.id), label: $0.label, date: $0.date, amount: $0.amount)
+            }
+        case .coin, .rp:
+            let entries = currency == .coin ? settings.coinRewardHistory : rpRewards
+            return entries.reversed().map {
+                RewardRow(id: $0.id.uuidString, label: currency == .coin ? coinRewardLabel($0) : $0.label,
+                          date: $0.date, amount: $0.amount)
+            }
+        }
+    }
+
+    private func coinRewardLabel(_ entry: RPHistoryEntry) -> String {
+        if entry.reason.hasPrefix("grant.quiz-") { return "오늘의 AI 퀴즈" }
+        if entry.reason.hasPrefix("grant.advent-") { return "12월 시즌 보상" }
+        switch entry.reason.split(separator: ".").first {
+        case "streak": return "연속 사용 보상"
+        case "badge": return "훈장 달성"
+        case "season": return "시즌 보상"
+        case "wellness": return "웰니스 보상"
+        case "battle": return "배틀 승리"
+        case "collection": return "컬렉션 완성"
+        case "tenant": return "소속 인증 보상"
+        case "podium": return "랭킹 시상 보상"
+        default: return entry.label
         }
     }
 

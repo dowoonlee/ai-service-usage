@@ -133,6 +133,31 @@ final class ViewModel: ObservableObject {
     static let claimLeaderboardIntervalSec: TimeInterval = 3600
     /// 마지막 claim용 leaderboard fetch 시각 — 활성·비활성 경로가 공유한다(따로 세면 간격이 무너진다).
     private var lastClaimLeaderboardAt: Date?
+    @Published private(set) var enhanceRewards: RankingAPI.EnhanceStateResponse?
+    @Published private(set) var enhanceRewardsDeviceID: String?
+    @Published private(set) var enhanceRewardsLoadFailed = false
+    private var isLoadingEnhanceRewards = false
+
+    func refreshEnhanceRewards() async {
+        let s = Settings.shared
+        guard s.rankingRegistered, RankingAPI.isConfigured,
+              !s.rankingDeviceID.isEmpty, !isLoadingEnhanceRewards,
+              let key = Keychain.loadRankingHmacKey() else { return }
+        let deviceID = s.rankingDeviceID
+        isLoadingEnhanceRewards = true
+        defer { isLoadingEnhanceRewards = false }
+        do {
+            let state = try await RankingAPI.shared.fetchEnhanceState(deviceId: deviceID, hmacKeyBase64: key)
+            guard s.rankingRegistered, s.rankingDeviceID == deviceID else { return }
+            enhanceRewards = state
+            enhanceRewardsDeviceID = deviceID
+            enhanceRewardsLoadFailed = false
+        } catch {
+            guard s.rankingDeviceID == deviceID else { return }
+            enhanceRewardsLoadFailed = true
+            DebugLog.log("VP reward history failed: \(error.localizedDescription)")
+        }
+    }
 
     /// 마지막 실행 시각 + 간격으로 "지금 돌릴 차례인지" 판정. 첫 호출(nil)은 항상 true.
     /// 주기 게이트를 쓰는 곳들이 같은 규칙을 공유하도록 순수 함수로 분리(테스트 대상).
@@ -457,6 +482,7 @@ final class ViewModel: ObservableObject {
                     self.updateBackoffAfterCycle()
                     BadgeRegistry.evaluate()
                     await self.submitRankingIfNeeded()
+                    await self.refreshEnhanceRewards()
                     await self.checkPodiumRewardIfNeeded()
                     // 등록 후에 연결한 GitHub을 서버 계정에 반영(#293). 맞춰진 뒤엔 호출 없음.
                     await GitHubServerLink.reconcileIfNeeded()

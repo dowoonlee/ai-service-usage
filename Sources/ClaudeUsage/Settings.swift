@@ -255,6 +255,9 @@ final class Settings: ObservableObject {
     /// RP 증감 이력 (오래된 것 먼저, 최대 `RankPointLedger.historyLimit`건). `RankPointLedger`
     /// 경유로만 추가 — 직접 mutate 금지. 정산이 조용히 적립돼 "안 들어온다"로 체감되던 문제(#191)의
     /// 근거 자료라, 백업에는 넣지 않는다(디바이스별 관찰 기록이고 복원 시 시점이 뒤엉킨다).
+    @Published var coinRewardHistory: [RPHistoryEntry] {
+        didSet { persist(coinRewardHistory, forKey: Keys.coinRewardHistory) }
+    }
     @Published var rpHistory: [RPHistoryEntry] {
         didSet { persist(rpHistory, forKey: Keys.rpHistory) }
     }
@@ -964,6 +967,8 @@ final class Settings: ObservableObject {
         self.petUsageSeconds = (usageData.flatMap { try? JSONDecoder().decode([PetKind: TimeInterval].self, from: $0) }) ?? [:]
         self.rp = (d.object(forKey: Keys.rp) as? Int) ?? 0
         self.rpTotalEarned = (d.object(forKey: Keys.rpTotalEarned) as? Int) ?? 0
+        self.coinRewardHistory = d.data(forKey: Keys.coinRewardHistory)
+            .flatMap { try? JSONDecoder().decode([RPHistoryEntry].self, from: $0) } ?? []
         let rpHistoryData = d.data(forKey: Keys.rpHistory)
         self.rpHistory = (rpHistoryData.flatMap { try? JSONDecoder().decode([RPHistoryEntry].self, from: $0) }) ?? []
         self.shinyShards = (d.object(forKey: Keys.shinyShards) as? Int) ?? 0
@@ -1960,6 +1965,7 @@ final class Settings: ObservableObject {
         static let shinyShards                 = "settings.shinyShards"
         static let hasSeededShardOverflow      = "settings.hasSeededShardOverflow"
         static let rpTotalEarned               = "settings.rpTotalEarned"
+        static let coinRewardHistory = "settings.coinRewardHistory"
         static let rpHistory                   = "settings.rpHistory"
         static let petEffects                  = "settings.petEffects"
         static let equippedEffects             = "settings.equippedEffects"

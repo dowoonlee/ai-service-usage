@@ -20,6 +20,7 @@ import { verifyHmac } from "../_shared/hmac.ts";
 import { adventCompleteRewardFor, adventDailyPrefix, adventDailyRewardFor, kstDate } from "../_shared/season.ts";
 import { isValidUUID } from "../_shared/validation.ts";
 import { evaluateCap } from "../_shared/caps.ts";
+import { weeklyVpMilestones, weeklyVpWindow } from "../_shared/weekly_vp.ts";
 
 interface SubmitPayload {
   deviceId: string;
@@ -142,7 +143,9 @@ Deno.serve(async (req: Request) => {
   // shadow_banned 사용자: accept처럼 처리하되 total_coins는 갱신 안 함.
   let writeTotal = user.status === "shadow_banned" ? user.total_coins : user.total_coins + accepted;
 
+  const submittedAt = new Date();
   const { error: insertErr } = await db.from("submissions").insert({
+    submitted_at: submittedAt.toISOString(),
     device_id: p.deviceId,
     delta_coins: p.delta,
     accepted_coins: accepted,
@@ -244,6 +247,42 @@ Deno.serve(async (req: Request) => {
     }
   } else if (Object.keys(updates).length > 0) {
     await db.from("users").update(updates).eq("device_id", p.deviceId);
+  }
+
+  // 강화 전용 VP는 랭킹 점수와 별도인 reward_grants에 자동 지급한다.
+  if (acceptedFlag && accepted > 0 && user.status !== "shadow_banned") {
+    const { weekKey, previousDays } = weeklyVpWindow(submittedAt);
+    if (previousDays.length >= 2) {
+      const days = await Promise.all(previousDays.map(({ start, end }) =>
+        db.from("submissions").select("submitted_at")
+          .eq("device_id", p.deviceId)
+          .eq("accepted", true).gt("accepted_coins", 0)
+          .gte("submitted_at", start).lt("submitted_at", end)
+          .limit(1)
+      ));
+      const failedDay = days.find((day) => day.error);
+      if (failedDay) {
+        console.error("weekly VP activity lookup failed", failedDay.error);
+      } else {
+        const milestones = weeklyVpMilestones(weekKey, [
+          ...days.map(({ data }) => !!data?.length),
+          true, // 현재 제출은 이미 기록된 양수 VP 제출
+        ]);
+        if (milestones.length > 0) {
+          const { error } = await db.from("reward_grants").upsert(
+            milestones.map((milestone) => ({
+              ...milestone,
+              device_id: p.deviceId,
+              currency: "vp",
+              reason: "weekly-vp-streak",
+              claimed_at: submittedAt.toISOString(), // 서버 잔액에 즉시 반영되므로 클라 수령 불필요
+            })),
+            { onConflict: "device_id,grant_key", ignoreDuplicates: true },
+          );
+          if (error) console.error("weekly VP grant failed", error);
+        }
+      }
+    }
   }
 
   // 시즌 일일 보상(12월) — accepted submit = "그날 AI를 썼다". 한 문장 INSERT, UNIQUE(device_id, grant_key)가

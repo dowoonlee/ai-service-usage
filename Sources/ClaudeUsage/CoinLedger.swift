@@ -204,12 +204,14 @@ final class CoinLedger: UsageConsumer {
     func creditBonus(_ amount: Int, reason: String) {
         guard amount > 0 else { return }
         credit(amount)
+        recordReward(amount, reason: reason)
         DebugLog.log("CoinLedger: Bonus +\(amount) coin (\(reason)) (total=\(Settings.shared.coins))")
     }
 
     /// Wellness nudge 보상 (1분 내 클릭 시 정액).
     func creditWellness(amount: Int) {
         credit(amount)
+        recordReward(amount, reason: "wellness")
         DebugLog.log("CoinLedger: Wellness +\(amount) coin (total=\(Settings.shared.coins))")
     }
 
@@ -218,6 +220,7 @@ final class CoinLedger: UsageConsumer {
     func creditBattleWin(_ amount: Int, winner: String) {
         guard amount > 0 else { return }
         credit(amount)
+        recordReward(amount, reason: "battle")
         DebugLog.log("CoinLedger: BattleWin +\(amount) coin (pvp-\(winner)) (total=\(Settings.shared.coins))")
     }
 
@@ -228,6 +231,7 @@ final class CoinLedger: UsageConsumer {
         guard prCount > 0 else { return }
         let amount = prCount * Self.coinPerContributorPR
         credit(amount)
+        recordReward(amount, reason: "contributor")
         DebugLog.log("CoinLedger: Contributor +\(amount) coin (\(prCount) PR) (total=\(Settings.shared.coins))")
     }
 
@@ -241,6 +245,7 @@ final class CoinLedger: UsageConsumer {
         guard prCount > 0 else { return }
         let amount = prCount * Self.coinPerContributorPR
         credit(amount)
+        recordReward(amount, reason: "contributor")
         DebugLog.log("CoinLedger: Contributor backfill +\(amount) coin (\(prCount) PR × \(Self.coinPerContributorPR)) (total=\(Settings.shared.coins))")
     }
 
@@ -256,6 +261,7 @@ final class CoinLedger: UsageConsumer {
         let amount = perPRDelta * prCount
         guard amount > 0 else { return }
         credit(amount)
+        recordReward(amount, reason: "contributor")
         DebugLog.log("CoinLedger: Contributor upgrade +\(amount) coin (\(prCount) PR × +\(perPRDelta)) (total=\(Settings.shared.coins))")
     }
 
@@ -272,7 +278,15 @@ final class CoinLedger: UsageConsumer {
     func creditCollectionBonus(_ c: PetCollection) {
         let amount = c.bonusCoins
         credit(amount)
+        recordReward(amount, reason: "collection")
         DebugLog.log("CoinLedger: Collection [\(c.displayName)] +\(amount) coin (total=\(Settings.shared.coins))")
+    }
+
+    private func recordReward(_ amount: Int, reason: String) {
+        guard amount > 0 else { return }
+        let settings = Settings.shared
+        let entry = RPHistoryEntry(amount: amount, reason: reason)
+        settings.coinRewardHistory = Array((settings.coinRewardHistory + [entry]).suffix(100))
     }
 
     // MARK: - 코인 소비 (구매)

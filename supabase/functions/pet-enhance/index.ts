@@ -120,11 +120,19 @@ Deno.serve(async (req: Request) => {
 
   // ---- action: state ----
   if (p.action === "state") {
+    const { data: recent, error: historyError } = await db.from("reward_grants")
+      .select("id, amount, grant_key, created_at")
+      .eq("device_id", p.deviceId).eq("currency", "vp")
+      .order("id", { ascending: false }).limit(50);
+    if (historyError) console.error("VP reward history read failed", historyError);
+    const vpRewardHistory = recent?.map((r) => ({
+      id: Number(r.id), amount: Number(r.amount), grantKey: r.grant_key, date: r.created_at,
+    }));
     const levels: Record<string, number> = {};
     for (const e of rows) levels[e.kind as string] = Number(e.level);
     return jsonResponse({
       availableVp, totalCoins, grantedVp, spentVp: spentTotal + itemSpent, levels,
-      protectCount, guaranteeCount,
+      protectCount, guaranteeCount, vpRewardHistory,
       protectPrice: PROTECT_PRICE_VP, guaranteePrice: GUARANTEE_PRICE_VP,
       eventActive: event.active, eventDiscount: event.discount, eventLabel: event.label,
     });
