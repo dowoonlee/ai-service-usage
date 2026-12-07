@@ -5,16 +5,20 @@ import XCTest
 
 final class NewYearPouchTests: XCTestCase {
     func testOrdinaryRewardsUseUpdatedAmountsAndExistingOdds() {
-        let prizes = NewYearPouch.Prize.allCases.filter { !$0.limited && $0.weight > 0 }
+        let small = NewYearPouch.Prize.smallCoins
+        let large = NewYearPouch.Prize.largeCoins
+        XCTAssertEqual(small.map(\.title), ["코인 2,999", "코인 3,001", "코인 3,072", "코인 3,141"])
+        XCTAssertEqual(large.map(\.title), ["코인 4,999", "코인 5,001", "코인 5,007", "코인 5,120"])
+        XCTAssertEqual(small.map(\.weight), [80, 80, 80, 80])
+        XCTAssertEqual(large.map(\.weight), [55, 55, 55, 55])
+        XCTAssertEqual(Set((small + large).compactMap(\.flavorText)).count, 8)
+        let prizes = NewYearPouch.Prize.allCases.filter {
+            !$0.limited && $0.weight > 0 && !(small + large).contains($0)
+        }
         XCTAssertEqual(prizes.map(\.title), [
-            "코인 3,001", "코인 4,999", "강화용 VP 3,000",
-            "일반 펫 뽑기권 10장", "강화용 VP 5,000", "프리미엄 펫 뽑기권 5장",
+            "강화용 VP 3,000", "일반 펫 뽑기권 10장", "강화용 VP 5,000", "프리미엄 펫 뽑기권 5장",
         ])
-        XCTAssertEqual(prizes.map(\.weight), [320, 220, 200, 100, 80, 40])
-        XCTAssertEqual(prizes.compactMap(\.flavorText), [
-            "0부터 3000까지 셌더니 하나 더 들어갔습니다.",
-            "range(1, 5000)으로 지급했습니다. 마지막 숫자는 미포함입니다.",
-        ])
+        XCTAssertEqual(prizes.map(\.weight), [200, 100, 80, 40])
     }
 
     func testCalendarWindows() {

@@ -33,12 +33,18 @@ enum NewYearPouch {
     }
 
     enum Prize: String, CaseIterable, Identifiable {
-        case coin3001, coin4999, vp3000, petTicket, vp5000, premiumTicket, hat, sunrise, knot, duplicateVP
+        case coin2999, coin3001, coin3072, coin3141
+        case coin4999, coin5001, coin5007, coin5120
+        case vp3000, petTicket, vp5000, premiumTicket, hat, sunrise, knot, duplicateVP
+
+        static let smallCoins: [Self] = [.coin2999, .coin3001, .coin3072, .coin3141]
+        static let largeCoins: [Self] = [.coin4999, .coin5001, .coin5007, .coin5120]
         var id: Self { self }
         var weight: Int {
             switch self {
-            case .coin3001: 320
-            case .coin4999: 220
+            // Four equally likely outcomes in each bucket. Bucket totals stay at 32% and 22%.
+            case .coin2999, .coin3001, .coin3072, .coin3141: 80
+            case .coin4999, .coin5001, .coin5007, .coin5120: 55
             case .vp3000: 200
             case .petTicket: 100
             case .vp5000: 80
@@ -51,8 +57,14 @@ enum NewYearPouch {
         }
         var title: String {
             switch self {
+            case .coin2999: "코인 2,999"
             case .coin3001: "코인 3,001"
+            case .coin3072: "코인 3,072"
+            case .coin3141: "코인 3,141"
             case .coin4999: "코인 4,999"
+            case .coin5001: "코인 5,001"
+            case .coin5007: "코인 5,007"
+            case .coin5120: "코인 5,120"
             case .vp3000: "강화용 VP 3,000"
             case .petTicket: "일반 펫 뽑기권 10장"
             case .vp5000: "강화용 VP 5,000"
@@ -66,14 +78,21 @@ enum NewYearPouch {
         var limited: Bool { self == .hat || self == .sunrise || self == .knot }
         var flavorText: String? {
             switch self {
+            case .coin2999: "range(1, 3000). 마지막 숫자는 언제나 범위 밖입니다."
             case .coin3001: "0부터 3000까지 셌더니 하나 더 들어갔습니다."
+            case .coin3072: "3 KiB만큼 할당했습니다. 오늘의 단위는 바이트 대신 코인입니다."
+            case .coin3141: "π에서 소수점을 뺐습니다. 나머지 자릿수는 무한이라 생략합니다."
             case .coin4999: "range(1, 5000)으로 지급했습니다. 마지막 숫자는 미포함입니다."
+            case .coin5001: "5,000개를 요청했더니 AI가 하나 더 줬습니다. 잔액까지 검증했습니다."
+            case .coin5007: "재시도마다 1코인. 일곱 번 만에 빌드가 통과했습니다."
+            case .coin5120: "5 KiB로 잡았습니다. 지갑에도 1 KiB는 1,024입니다."
             default: nil
             }
         }
         var symbol: String {
             switch self {
-            case .coin3001, .coin4999: "circle.hexagongrid.fill"
+            case .coin2999, .coin3001, .coin3072, .coin3141,
+                 .coin4999, .coin5001, .coin5007, .coin5120: "circle.hexagongrid.fill"
             case .vp3000, .vp5000, .duplicateVP: "hammer.fill"
             case .petTicket, .premiumTicket: "ticket.fill"
             case .hat: "gift.fill"
