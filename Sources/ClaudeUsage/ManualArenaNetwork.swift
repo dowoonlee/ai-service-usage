@@ -5,7 +5,7 @@ struct ManualArenaAPIError: LocalizedError {
     var errorDescription: String? {
         switch code {
         case "active_battle": return "진행 중인 서버 대전이 있습니다. 서버 상태를 새로고침해 이어서 진행하세요."
-        case "daily_limit": return "오늘 서버 수동 도전 10회를 모두 사용했습니다."
+        case "daily_limit": return "오늘 도전 횟수를 모두 사용했습니다."
         case "team_not_full": return "서버 도전에는 5마리 팀이 필요합니다."
         case "team_changed": return "등록 팀이 변경되었습니다. 편성을 확인한 뒤 다시 도전해 주세요."
         case "no_opponent": return "같은 테넌트에 등록된 5마리 상대 팀이 없습니다."

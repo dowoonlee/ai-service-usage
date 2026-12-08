@@ -30,6 +30,11 @@ struct GymBattleView: View {
     @State private var attempt = 0
     /// 서버에서 로드한 내 강화 레벨(kind→level). 랭킹 미등록/로드 실패 시 빈 딕셔너리(=강화 0).
     @State private var enhanceLevels: [PetKind: Int] = [:]
+    /// 직접 지휘(수동전) — 연습전과 다른 파일에 저장해 서로 덮어쓰지 않는다.
+    @StateObject private var manualSession = ManualBattleSession(fileName: ManualBattleSession.gymFileName)
+    @State private var showManual = false
+    @State private var manualTeam: [BattlePetSnapshot] = []
+    @State private var manualWin: GymOpponent.WinOutcome?
 
     private var owned: [PetKind] { PetKind.allCases.filter { settings.ownedPets[$0] != nil } }
 
@@ -63,6 +68,18 @@ struct GymBattleView: View {
         .task {
             await loadEnhanceLevels()
             if result == nil { runBattle() }
+        }
+        .sheet(isPresented: $showManual) {
+            ManualBattleView(session: manualSession, team: manualTeam, opponent: opponent.team().members,
+                gym: ManualGymContext(title: "\(opponent.name) · 직접 지휘", subtitle: opponent.subtitle) { state in
+                    let won = state.outcome?.winner == 0
+                    return AnyView(outcomeCard(won: won, coins: manualWin?.coins ?? 0, tickets: manualWin?.premiumTickets ?? 0))
+                })
+        }
+        // 수동전 승리도 자동전과 같은 보상 경로(onWin — 최초 1회만 지급). 항복·무승부는 승리가 아니다.
+        .onChange(of: manualSession.state?.outcome) { _, outcome in
+            guard let outcome else { manualWin = nil; return }
+            if outcome.winner == 0, outcome.reason == "knockout" { manualWin = opponent.onWin() }
         }
     }
 
@@ -111,9 +128,13 @@ struct GymBattleView: View {
 
     // MARK: - Outcome (재생 완료 시 배너 아래 노출)
 
-    @ViewBuilder
     private var outcomeCard: some View {
-        if didWin {
+        outcomeCard(won: didWin, coins: rewardCoins, tickets: rewardTickets)
+    }
+
+    @ViewBuilder
+    private func outcomeCard(won: Bool, coins rewardCoins: Int, tickets rewardTickets: Int) -> some View {
+        if won {
             VStack(spacing: 4) {
                 Text(opponent.winHeadline(.init(coins: rewardCoins, premiumTickets: rewardTickets)))
                     .font(.system(size: 12, weight: .bold))
@@ -153,9 +174,13 @@ struct GymBattleView: View {
                 Label("다시 도전", systemImage: "arrow.counterclockwise")
                     .font(.system(size: 11, weight: .medium))
             }.buttonStyle(.bordered)
+            Button { openManual() } label: {
+                Label(manualSession.state != nil ? "직접 지휘 이어하기" : "직접 지휘", systemImage: "gamecontroller.fill")
+                    .font(.system(size: 11, weight: .medium))
+            }.buttonStyle(.bordered).help("기술·교체·방어를 직접 골라 관장과 싸웁니다. 이기면 자동전과 똑같이 인정됩니다.")
             Spacer()
             Button { dismiss() } label: {
-                Text(didWin ? "완료" : "닫기").font(.system(size: 11, weight: .semibold))
+                Text(didWin || manualWin != nil ? "완료" : "닫기").font(.system(size: 11, weight: .semibold))
             }.buttonStyle(.borderedProminent)
         }
     }
@@ -179,14 +204,28 @@ struct GymBattleView: View {
         }
     }
 
-    /// 내 파티(battleTeam 재활용) vs 관장 팀 → 결정론 시뮬. 승리 시 즉시 뱃지·코인 지급.
-    private func runBattle() {
+    /// 내 파티(battleTeam 재활용) — 자동전·수동전 공용.
+    private func myTeam() -> [BattlePetSnapshot] {
         var kinds = Array(settings.battleTeam.filter { settings.ownedPets[$0] != nil }.prefix(5))
         if kinds.isEmpty { kinds = Array(owned.prefix(5)) }   // 미설정 폴백 — 보유 상위 펫
         // 내 진짜 전투력 — 이로치(보유 최고 해금) + 실제 강화 레벨(서버 로드) 반영.
-        let a = kinds.map { BattlePetSnapshot(kind: $0,
-                                              variant: settings.ownedPets[$0]?.unlockedVariants.max() ?? 0,
-                                              enhanceLevel: enhanceLevels[$0] ?? 0) }
+        return kinds.map { BattlePetSnapshot(kind: $0,
+                                             variant: settings.ownedPets[$0]?.unlockedVariants.max() ?? 0,
+                                             enhanceLevel: enhanceLevels[$0] ?? 0) }
+    }
+
+    /// 다른 관장과 하던 수동전이 남아 있으면 버린다 — 그 승리가 이 관장의 뱃지로 인정되면 안 된다.
+    private func openManual() {
+        if let saved = manualSession.state, saved.teams[1].fighters.map(\.pet) != opponent.team().members {
+            manualSession.discard()
+        }
+        manualTeam = myTeam()
+        showManual = true
+    }
+
+    /// 내 파티 vs 관장 팀 → 결정론 시뮬. 승리 시 즉시 뱃지·코인 지급.
+    private func runBattle() {
+        let a = myTeam()
         let bTeam = opponent.team()
         aSnaps = a
         bSnaps = bTeam.members

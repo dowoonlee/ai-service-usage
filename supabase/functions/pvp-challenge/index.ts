@@ -57,6 +57,11 @@ Deno.serve(async (req: Request) => {
   if (!ok) return errorResponse(401, "bad_signature");
   const tenant = (user.tenant_id as string) ?? "public";
 
+  // 0) 방치된 수동 랭크전을 패배로 정산 — 지는 수동전을 버려 두고 자동전만 돌려 패배를 피하지 못하게.
+  //    대상이 없으면 인덱스 조회 한 번. 실패해도 도전은 계속한다(다음 요청에서 다시 시도).
+  const { error: settleErr } = await db.rpc("manual_arena_settle_expired", { p_device: me });
+  if (settleErr) console.error("manual_arena_settle_expired failed", settleErr.code ?? "unknown");
+
   // 1) 일일 제한 — 빠른 실패용 사전 조회. 실제 소진 확정은 상대까지 정해진 뒤 (4)의 원자적 선점이 한다.
   const today = todayKst();
   const { data: dc } = await db

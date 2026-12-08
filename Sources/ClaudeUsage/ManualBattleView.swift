@@ -1,10 +1,18 @@
 import SwiftUI
 
+/// 관장전 모드 — 편성·결과 화면의 문구와 버튼만 바뀐다. 승리 보상 지급은 호출부(GymBattleView)가 한다.
+struct ManualGymContext {
+    let title: String
+    let subtitle: String
+    let resultCard: (ManualBattleState) -> AnyView
+}
+
 /// A fixed command dock keeps the battle playable at the existing 560×640 minimum.
 struct ManualBattleView: View {
     @ObservedObject var session: ManualBattleSession
     let team: [BattlePetSnapshot]
     let opponent: [BattlePetSnapshot]
+    var gym: ManualGymContext? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.windowIsVisible) private var windowIsVisible
     @State private var menu: CommandMenu = .moves
@@ -18,6 +26,7 @@ struct ManualBattleView: View {
     @State private var eventInFlight: ManualEvent?
     @State private var fastPlayback = false
     @State private var skipPlayback = false
+    @State private var rankedConfirm = false
     private enum CommandMenu { case moves, party }
 
     var body: some View {
@@ -35,6 +44,10 @@ struct ManualBattleView: View {
                         else { Button("저장된 연습전 삭제") { discardConfirm = true } }
                     }
                     if session.isRemote {
+                        if session.isRanked {
+                            Text("수동 랭크전 · 승패가 레이팅에 반영됩니다. 항복하거나 2시간 안에 끝내지 않으면 패배로 처리됩니다.")
+                                .font(.caption2).foregroundStyle(.orange)
+                        }
                         Text(session.state?.achievementsEligible == true ? "서버 검증 대전 · 공식 업적과 레인보우 숙련 기록 적립" : "서버 대전 · 보유 정보 검증 전으로 공식 업적·훈장 미적립")
                             .font(.caption2).foregroundStyle(.secondary)
                         Button("서버 상태 새로고침") { Task { await session.refreshServer() } }.font(.caption).disabled(session.busy)
@@ -65,9 +78,14 @@ struct ManualBattleView: View {
         .alert("저장된 연습전을 삭제할까요?", isPresented: $discardConfirm) {
             Button("취소", role: .cancel) {}
             Button("삭제", role: .destructive) { automatic = false; session.discard() }
-        } message: { Text("진행 중인 연습전만 삭제합니다. 소유 펫과 재화는 바뀌지 않습니다.") }
+        } message: { Text(session.isRanked ? "이 기기의 저장만 지웁니다. 서버의 랭크전은 계속 진행 중이며, 끝내지 않으면 패배로 처리됩니다."
+                               : "진행 중인 연습전만 삭제합니다. 소유 펫과 재화는 바뀌지 않습니다.") }
+        .alert("수동 랭크전 도전", isPresented: $rankedConfirm) {
+            Button("취소", role: .cancel) {}
+            Button("도전") { session.startRemote(team: team, ranked: true) }
+        } message: { Text("오늘 랭크전 1판이 소모되고(자동 랭크전과 합산), 승패에 따라 레이팅이 변동됩니다. 시작한 뒤 항복하거나 2시간 안에 끝내지 않으면 패배로 처리됩니다.") }
         .sheet(isPresented: $showRules) { rules }
-        .task { await session.refreshServer() }
+        .task { if gym == nil { await session.refreshServer() } }
         .task(id: "\(automatic)-\(session.state?.revision ?? -1)-\(windowIsVisible)-\(pendingCommand != nil)-\(showRules)-\(session.busy)-\(session.hasPendingRequest)-\(animating)") {
             guard automatic, !animating, !session.busy, !session.hasPendingRequest, windowIsVisible, pendingCommand == nil, !showRules, let state = session.state, !state.finished else { return }
             do { try await Task.sleep(for: .milliseconds(850)) } catch { return }
@@ -83,8 +101,9 @@ struct ManualBattleView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(session.isRemote ? "수동 서버 도전" : "수동 연습전").font(.headline)
-                Text("상대 AI · 재화·랭크 점수 변동 없음").font(.caption2).foregroundStyle(.secondary)
+                Text(gym?.title ?? (session.isRanked ? "수동 랭크전" : (session.isRemote ? "수동 서버 도전" : "수동 연습전"))).font(.headline)
+                Text(gym?.subtitle ?? (session.isRanked ? "상대 팀은 AI가 조종 · 승패에 따라 레이팅 변동" : "상대 AI · 재화·랭크 점수 변동 없음"))
+                    .font(.caption2).foregroundStyle(.secondary)
             }
             Spacer()
             Button { showRules = true } label: { Image(systemName: "questionmark.circle") }.help("전투 규칙")
@@ -145,6 +164,11 @@ struct ManualBattleView: View {
 
     private var startControls: some View {
         VStack(spacing: 6) {
+            if gym != nil {
+                Button("이 팀으로 관장에게 도전") { session.start(teamA: team, teamB: opponent, allowUnevenTeams: true) }
+                    .buttonStyle(.borderedProminent).disabled(team.isEmpty || opponent.isEmpty)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            } else {
             HStack {
                 Button("대여 팀으로 배우기") { startTutorial() }
                 Spacer()
@@ -152,8 +176,16 @@ struct ManualBattleView: View {
                     .buttonStyle(.borderedProminent).disabled(team.isEmpty || team.count != opponent.count)
             }
             if session.serverEnabled {
-                Button("등록 팀으로 서버 도전 · 하루 10회") { session.startRemote(team: team) }
-                    .disabled(team.count != 5)
+                HStack {
+                    Button("등록 팀으로 서버 도전 · 하루 10회") { session.startRemote(team: team) }
+                        .disabled(team.count != 5)
+                    if session.rankedEnabled {
+                        Spacer()
+                        Button("수동 랭크전 도전 · 레이팅 변동") { rankedConfirm = true }
+                            .buttonStyle(.borderedProminent).tint(.orange).disabled(team.count != 5)
+                    }
+                }
+            }
             }
         }.disabled(session.busy || session.hasPendingRequest)
     }
@@ -277,7 +309,7 @@ struct ManualBattleView: View {
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 5)
         }.buttonStyle(.bordered).tint(move.ultimate ? .purple : .accentColor).disabled(!enabled)
             .keyboardShortcut(move.ultimate ? "u" : KeyEquivalent(Character(String(index + 1))), modifiers: [])
-            .help("\(move.summary)\n예상 피해 \(ManualBattleRules.damage(move, from: fighter, to: target, factor: 0.9))~\(ManualBattleRules.damage(move, from: fighter, to: target, factor: 0.999999)). 상대가 교체·방어하지 않고 실드가 없을 때.")
+            .help("\(move.summary)\n예상 피해 \(ManualBattleRules.damage(move, from: fighter, to: target, factor: 0.9))~\(ManualBattleRules.damage(move, from: fighter, to: target, factor: 0.999999)). 상대가 교체·방어하지 않고 실드가 없을 때. 치명타·패링은 포함하지 않습니다.")
     }
 
     private func partyCommands(_ state: ManualBattleState, legal: [ManualCommand]) -> some View {
@@ -304,13 +336,17 @@ struct ManualBattleView: View {
                 .font(.title2.bold())
             Text("\(state.turn)턴 · 생존 \(state.teams[0].fighters.filter(\.alive).count)마리 · 교체 \(state.events.filter { $0.side == 0 && $0.kind == "switched" }.count)회")
                 .font(.caption).foregroundStyle(.secondary)
-            Text(session.isRemote ? (session.eligibleKinds.isEmpty ? "보유 검증 전 · 공식 훈장 미적립" : "공식 숙련 기록은 서버에서 확정됩니다") : "연습 기록 · 공식 숙련 훈장 미적립")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                if !session.isRemote { Button("같은 조건 재도전") { automatic = false; session.replaySameConditions() } }
-                Button("편성으로 돌아가기") { automatic = false; session.discard() }
+            if let gym { gym.resultCard(state) }
+            else if session.isRanked { rankedResult(state) }
+            else {
+                Text(session.isRemote ? (session.eligibleKinds.isEmpty ? "보유 검증 전 · 공식 훈장 미적립" : "공식 숙련 기록은 서버에서 확정됩니다") : "연습 기록 · 공식 숙련 훈장 미적립")
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            if !session.newAchievements.isEmpty {
+            HStack {
+                if !session.isRemote && gym == nil { Button("같은 조건 재도전") { automatic = false; session.replaySameConditions() } }
+                Button(gym == nil ? "편성으로 돌아가기" : "다시 도전") { automatic = false; session.discard() }
+            }
+            if gym == nil && !session.newAchievements.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(session.isRemote ? "새 전투 업적 달성!" : "연습 업적 달성 · 공식 칭호 미적립").font(.subheadline.bold())
                     ForEach(session.newAchievements) { achievement in
@@ -320,6 +356,25 @@ struct ManualBattleView: View {
                 }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
             }
+        }
+    }
+
+    /// 수동 랭크전 정산 카드 — 서버가 확정한 값만 보여준다.
+    @ViewBuilder private func rankedResult(_ state: ManualBattleState) -> some View {
+        if state.outcome?.reason == "expired" {
+            Text("제한 시간 안에 끝내지 못해 패배로 처리되었습니다.").font(.caption).foregroundStyle(.red)
+        }
+        if let rating = session.rankedRating {
+            HStack(spacing: 10) {
+                Text("vs \(rating.opponentNickname)").font(.caption).lineLimit(1)
+                Text("레이팅 \(rating.delta > 0 ? "+" : "")\(rating.delta) → \(rating.newRating)")
+                    .font(.caption.bold().monospacedDigit())
+                    .foregroundStyle(rating.delta > 0 ? .green : (rating.delta < 0 ? .red : .secondary))
+                if rating.coinReward > 0 { Text("🪙 +\(rating.coinReward)").font(.caption.bold()).foregroundStyle(.orange) }
+            }.padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        } else {
+            Text("레이팅 정산 결과를 받지 못했습니다. 서버 상태를 새로고침해 주세요.").font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -362,7 +417,8 @@ struct ManualBattleView: View {
         case .swap(let slot): return "\(state.teams[0].fighters[slot].pet.kind.displayName)에게 교체합니다. 이번 턴 공격을 포기하고 상대 공격을 받습니다. 버프·실드는 사라지고 디버프는 남습니다."
         case .replacement(let slot): return "\(state.teams[0].fighters[slot].pet.kind.displayName)을 출전시킵니다. 행동을 소모하지 않습니다."
         case .guardMove: return "이번 턴 직접 피해를 50% 줄입니다. 지속 피해와 상태효과는 막지 않습니다. 연속 턴에는 사용할 수 없습니다."
-        case .surrender: return "이 연습전을 패배로 종료합니다. 재화와 랭크 점수는 바뀌지 않습니다."
+        case .surrender: return session.isRanked ? "이 랭크전을 패배로 종료합니다. 레이팅이 내려갑니다."
+            : "이 연습전을 패배로 종료합니다. 재화와 랭크 점수는 바뀌지 않습니다."
         }
     }
     private var rules: some View {
@@ -372,9 +428,10 @@ struct ManualBattleView: View {
             Text("Machine → Beast → Chaos → Arcane → Mascot → Warrior → Machine\n화살표 방향 ×2, 반대 ×0.5, 자기 타입 기술 ×1.5")
             Text("타입기는 낮은 피해와 확정 상태효과, 고유기는 제한된 횟수의 강한 공격입니다. PP는 새 경기에서 복원됩니다.")
             Text("레인보우는 전투 전에 궁극기 A·B 중 하나를 고릅니다. 게이지 10은 팀이 공유하며 출전한 레인보우만 사용할 수 있습니다.")
+            Text("자동전처럼 방어자가 확률적으로 패링해 피해를 10%로 줄이고(SPD·DEF가 높을수록 유리, 최대 40%), 레인보우의 공격은 20% 확률로 치명타(1.5배)가 됩니다.")
             Text("25턴부터 전원 소모전 피해를 받으며 40턴 종료에도 결판이 나지 않으면 무승부입니다.")
             Button("알겠습니다") { showRules = false }.buttonStyle(.borderedProminent)
-        }.font(.callout).padding(24).frame(width: 470, height: 400)
+        }.font(.callout).padding(24).frame(width: 470).frame(minHeight: 400)
     }
 }
 

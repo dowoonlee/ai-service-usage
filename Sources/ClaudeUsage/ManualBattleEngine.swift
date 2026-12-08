@@ -3,8 +3,11 @@ import Foundation
 enum ManualBattleEngine {
     static func make(teamA: [BattlePetSnapshot], teamB: [BattlePetSnapshot],
                      branchesA: [String: ManualBranch] = [:], branchesB: [String: ManualBranch] = [:],
-                     seed: UInt64, id: UUID = UUID(), tutorial: Bool = false) throws -> ManualBattleState {
-        guard teamA.count == teamB.count, (1...5).contains(teamA.count) else { throw ManualBattleError.invalidTeam }
+                     seed: UInt64, id: UUID = UUID(), tutorial: Bool = false,
+                     allowUnevenTeams: Bool = false) throws -> ManualBattleState {
+        // 인원 불일치는 로컬 관장전 전용 — 서버 수동전(manual_battle.ts)은 항상 동수만 받는다.
+        guard allowUnevenTeams || teamA.count == teamB.count,
+              (1...5).contains(teamA.count), (1...5).contains(teamB.count) else { throw ManualBattleError.invalidTeam }
         var teams: [ManualTeam] = []
         for (members, branches) in [(teamA, branchesA), (teamB, branchesB)] {
             guard Set(members.map(\.kind)).count == members.count,
@@ -146,8 +149,26 @@ enum ManualBattleEngine {
             }
             if move.power > 0 && state.teams[enemy].fighters[target].alive {
                 let factor = 0.9 + 0.1 * uniform(&state)
-                let amount = ManualBattleRules.damage(move, from: state.teams[side].fighters[slot],
-                    to: state.teams[enemy].fighters[target], factor: factor, guarded: guarded[enemy])
+                let attacker = state.teams[side].fighters[slot], defender = state.teams[enemy].fighters[target]
+                var amount = ManualBattleRules.damage(move, from: attacker, to: defender, factor: factor, guarded: guarded[enemy])
+                // 치명타 → 패링. 자동전(BattleEngine)과 같은 상수·확률식이고 서버 manual_battle.ts 와 1:1.
+                // RNG draw 순서: 피해 편차 → (공격자가 레인보우면 치명타) → 패링.
+                if attacker.pet.variant >= BattleEngine.rainbowVariant {
+                    let rolled = uniform(&state) < BattleEngine.rainbowCritChance
+                    // 확정 치명타 궁극기는 damage()가 이미 ×1.5를 곱했다 — draw만 소비하고 겹쳐 적용하지 않는다.
+                    if rolled && move.special != "critical" {
+                        amount = max(1, Int((Double(amount) * BattleEngine.rainbowCritMult).rounded()))
+                        record(&state, side: side, slot: slot, kind: "crit", text: "치명타!")
+                    }
+                }
+                let parryChance = BattleEngine.parryChance(
+                    defSPD: ManualBattleRules.stat(defender, .spd), defDEF: ManualBattleRules.stat(defender, .def),
+                    atkSPD: ManualBattleRules.stat(attacker, .spd), atkDEF: ManualBattleRules.stat(attacker, .def))
+                if uniform(&state) < parryChance {
+                    amount = max(1, Int((Double(amount) * BattleEngine.parryDamageMult).rounded()))
+                    record(&state, side: enemy, slot: target, kind: "parried",
+                           text: "\(defender.pet.kind.displayName) 퍼펙트 가드! 피해 90% 감소")
+                }
                 let hit = damage(&state, side: enemy, slot: target, amount: amount)
                 let effectiveness = SkillCatalog.skillEffectiveness(BattleType(rawValue: move.type) ?? state.teams[side].fighters[slot].type,
                     vs: state.teams[enemy].fighters[target].type)

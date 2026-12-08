@@ -52,10 +52,12 @@ Deno.serve(async (req: Request) => {
   // 넘기지 못해 놓쳤다 — 이제 rpc_failures에도 남는다 (#243).
   await callBestEffortRpc(db, "finalize_previous_month_pvp_if_needed");
 
-  // Top N 레이팅.
+  // Top N 레이팅 — 이번 시즌에 실제로 싸운 계정만. 시즌 정산이 전원을 1000·0승 0패로 초기화하므로
+  // (20261208000000) 필터가 없으면 시즌 초 보드가 아직 한 판도 안 한 1000점 계정으로 채워진다.
   const { data: top, error: topErr } = await db
     .from("pvp_ratings").select("device_id, rating, wins, losses")
-    .eq("tenant_id", tenant).order("rating", { ascending: false }).limit(TOP_N);
+    .eq("tenant_id", tenant).or("wins.gt.0,losses.gt.0")
+    .order("rating", { ascending: false }).limit(TOP_N);
   if (topErr) { console.error("lb fetch failed", topErr); return errorResponse(500, "lb_read_failed"); }
   const rows = top ?? [];
 
