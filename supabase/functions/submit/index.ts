@@ -285,40 +285,43 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // 시즌 일일 보상(12월) — accepted submit = "그날 AI를 썼다". 한 문장 INSERT, UNIQUE(device_id, grant_key)가
-  // 하루 1회를 보장한다(중복은 23505로 떨어지고 무시). shadow_banned는 제외. 실패해도 submit 응답은 정상 —
-  // 보상은 부가 기능이라 본 경로를 막지 않는다. cf. docs/plans/seasonal-events.md §18
+  // 시즌 일일 보상(12월) — accepted submit = "그날 AI를 썼다". UNIQUE(device_id, grant_key)가 하루 1회를
+  // 보장하고, 중복은 ON CONFLICT DO NOTHING으로 조용히 넘긴다 — 그냥 INSERT하면 같은 날 두 번째 submit부터
+  // 매번 23505가 Postgres 로그에 ERROR로 쌓인다(하루 100건). shadow_banned는 제외. 실패해도 submit 응답은
+  // 정상 — 보상은 부가 기능이라 본 경로를 막지 않는다. cf. docs/plans/seasonal-events.md §18
   if (acceptedFlag && accepted > 0 && user.status !== "shadow_banned") {
     const daily = adventDailyRewardFor(new Date());
     if (daily) {
-      const { error: grantErr } = await db.from("reward_grants").insert({
+      const { data: inserted, error: grantErr } = await db.from("reward_grants").upsert({
         device_id: p.deviceId,
         currency: "coin",
         amount: daily.amount,
         reason: daily.reason,
         grant_key: daily.grantKey,
-      });
-      if (!grantErr) {
-        // 새로 들어간 날만 완주 판정 — 해당 연도 일일 행 수가 임계값에 **도달한** submit에서 1회.
+      }, { onConflict: "device_id,grant_key", ignoreDuplicates: true }).select("id");
+      if (grantErr) {
+        console.error("advent daily grant insert failed", grantErr);
+      } else if (inserted && inserted.length > 0) {
+        // 반환 행이 있다 = 오늘 처음 들어갔다. 그날만 완주 판정 — 일일 행 수가 임계값 이상이면 완주 행을
+        // 넣는다. 임계값에 도달한 날의 삽입이 실패했어도 다음 날 다시 시도되고, 이미 있으면 무시된다.
         const { year } = kstDate(new Date());
-        const { count } = await db
+        const { count, error: countErr } = await db
           .from("reward_grants")
           .select("id", { count: "exact", head: true })
           .eq("device_id", p.deviceId)
           .like("grant_key", `${adventDailyPrefix(year)}%`);
+        if (countErr) console.error("advent daily count failed", countErr);
         const complete = adventCompleteRewardFor(year, count ?? 0);
         if (complete) {
-          const { error: cErr } = await db.from("reward_grants").insert({
+          const { error: cErr } = await db.from("reward_grants").upsert({
             device_id: p.deviceId,
             currency: "coin",
             amount: complete.amount,
             reason: complete.reason,
             grant_key: complete.grantKey,
-          });
-          if (cErr && cErr.code !== "23505") console.error("advent complete grant insert failed", cErr);
+          }, { onConflict: "device_id,grant_key", ignoreDuplicates: true });
+          if (cErr) console.error("advent complete grant insert failed", cErr);
         }
-      } else if (grantErr.code !== "23505") {
-        console.error("advent daily grant insert failed", grantErr);
       }
     }
   }

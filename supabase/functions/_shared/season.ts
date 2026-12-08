@@ -69,11 +69,12 @@ export function adventDailyRewardFor(now: Date): DailyRewardSpec | null {
 }
 
 /**
- * 일일 행이 `receivedCount`개가 된 시점의 완주 보상. 정확히 임계값에 도달했을 때만 — 그 submit에서
- * 1회 삽입하고, 그 뒤 submit은 null(UNIQUE가 이중 삽입도 막지만 호출 자체를 줄인다).
+ * 일일 행이 `receivedCount`개일 때의 완주 보상 — 임계값 이상이면 반환한다. "정확히 임계값"으로 두면
+ * 그날의 삽입이 한 번 실패했을 때 다음 날엔 개수가 넘어가 영영 지급되지 않는다. 이중 지급은
+ * UNIQUE(device_id, grant_key)가 막고, 호출부는 하루의 첫 일일 삽입 때만 부르므로 재시도는 하루 1회다.
  */
 export function adventCompleteRewardFor(year: number, receivedCount: number): DailyRewardSpec | null {
-  if (receivedCount !== ADVENT.completeThreshold) return null;
+  if (receivedCount < ADVENT.completeThreshold) return null;
   return {
     grantKey: adventCompleteKey(year),
     amount: ADVENT.completeAmount,
