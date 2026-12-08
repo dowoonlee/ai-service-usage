@@ -2440,6 +2440,7 @@ actor RankingAPI {
         let id: String; let createdAt: String; let iAmChallenger: Bool
         let opponentNickname: String; let result: String; let ratingDelta: Int
         let teamA: [BattlePetSnapshot]; let teamB: [BattlePetSnapshot]; let events: [BattleEvent]
+        var manual: Bool? = nil                  // 수동 랭크전 — 자동전 재생 로그가 없다.
         let maxHpA: [Int]?; let maxHpB: [Int]?   // 서버 HP 실링(저장 로그). 구 로그엔 없어 Optional → 로컬 폴백.
     }
     struct PvpHistoryResponse: Decodable, Sendable { let matches: [PvpMatch] }
@@ -2455,15 +2456,22 @@ actor RankingAPI {
         return try await post(path: "pvp-history", body: PvPChallengeRequest(payload: payload, signature: sig))
     }
 
+    /// 수동 랭크전 정산 결과 — 경기가 끝나(또는 만료돼) 서버가 레이팅을 반영한 뒤에만 온다.
+    struct ManualRankedRating: Codable, Equatable {
+        let delta: Int; let newRating: Int; let coinReward: Int; let opponentNickname: String
+    }
     struct ManualArenaResponse: Codable {
         let state: ManualBattleState
         let eligibleKinds: [String]
         let expiresAt: String
+        var ranked: Bool? = nil                    // 구 서버 응답엔 없다 → 비랭크
+        var rating: ManualRankedRating? = nil
     }
     struct ManualArenaStatus: Decodable {
         let enabled: Bool
         let records: [String: ManualMasteryRecord]
         let active: ManualArenaResponse?
+        var rankedEnabled: Bool? = nil
         var achievements: ManualAchievementProgress? = nil
     }
     private struct ManualArenaPayload: Encodable {

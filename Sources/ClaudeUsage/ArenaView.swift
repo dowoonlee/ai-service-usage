@@ -166,7 +166,8 @@ struct ArenaView: View {
         }
         .sheet(isPresented: $showTypeHelp) { typeHelpSheet }
         .sheet(isPresented: $showAllEnhanceTargets) { allEnhanceTargetsSheet }
-        .sheet(isPresented: $showManualBattle) {
+        // 수동 랭크전이 끝났을 수 있으니 닫을 때 레이팅·오늘 판수·전적을 다시 읽는다.
+        .sheet(isPresented: $showManualBattle, onDismiss: { Task { await loadRankedState() } }) {
             ManualBattleView(session: manualSession, team: manualTeam, opponent: manualOpponent)
         }
         .onReceive(NotificationCenter.default.publisher(for: .trainerAccountReady)) { note in
@@ -423,6 +424,22 @@ struct ArenaView: View {
                 Text("랭크전은 5마리 풀팀이 필요합니다 (현재 \(teamKinds.count)/5). 팀을 채워주세요.")
                     .font(.system(size: 9)).foregroundStyle(.orange)
             }
+            // 수동 서버 도전 진입 — 연습전 시트 안쪽에만 있어 찾기 어려웠다.
+            Button { openManualBattle() } label: {
+                Label(manualSession.isRanked ? "수동 랭크전 이어하기"
+                      : (manualSession.isRemote ? "수동 서버 도전 이어하기"
+                         : (manualSession.rankedEnabled ? "직접 조작 · 수동 랭크전" : "직접 조작 · 다른 유저 팀에 수동 도전")),
+                      systemImage: "gamecontroller.fill")
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(maxWidth: .infinity).padding(.vertical, 6)
+            }.buttonStyle(.bordered)
+            Text(manualSession.state != nil && !manualSession.isRemote
+                 ? "진행 중인 수동 연습전이 있습니다. 끝내거나 삭제한 뒤 서버 도전을 시작할 수 있습니다."
+                 : (manualSession.rankedEnabled
+                    ? "기술·교체·방어를 직접 고릅니다. 상대 팀은 AI가 조종하며, 수동 랭크전은 오늘 판수(자동과 합산)를 쓰고 레이팅이 변동됩니다."
+                    : "기술·교체·방어를 직접 고릅니다. 상대 팀은 AI가 조종하며 레이팅·코인은 바뀌지 않습니다."))
+                .font(.system(size: 9)).foregroundStyle(.secondary)
+                .task { await manualSession.refreshServer() }   // 랭크 활성 여부·진행 중인 서버 대전 확인
             Text("현재 팀이 등록되어 다른 유저의 상대(고스트)가 됩니다. 강화한 상태로 다시 도전하면 재등록됩니다.")
                 .font(.system(size: 9)).foregroundStyle(.secondary)
             if let e = rankedError {
@@ -479,14 +496,21 @@ struct ArenaView: View {
                         HStack(spacing: 8) {
                             Text(icon).font(.system(size: 11))
                             Text("vs \(m.opponentNickname)").font(.system(size: 11)).lineLimit(1)
+                            if m.manual == true {
+                                Text("수동").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
+                                    .padding(.horizontal, 4).padding(.vertical, 1)
+                                    .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                            }
                             Spacer()
                             Text("\(m.ratingDelta > 0 ? "+" : "")\(m.ratingDelta)")
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(dcolor)
+                            // 수동전은 자동전 재생 로그가 없다 — 재생 버튼을 숨기고 눌러도 반응하지 않는다.
                             Image(systemName: "play.circle").font(.system(size: 11)).foregroundStyle(.tint)
+                                .opacity(m.manual == true ? 0 : 1)
                         }
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).disabled(m.manual == true)
                 }
             }
             .padding(6)

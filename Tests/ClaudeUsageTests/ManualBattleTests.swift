@@ -252,6 +252,79 @@ final class ManualBattleTests: XCTestCase {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
         try encoder.encode(vectors).write(to: URL(fileURLWithPath: path), options: .atomic)
     }
+    // MARK: - 치명타·패링 (자동전과 같은 규칙)
+
+    /// 첫 턴에 양쪽이 기본기를 한 번씩 치는 상황을 시드별로 모아, 치명타·패링 여부와 피해량을 본다.
+    private func firstTurnHits(variant: Int, seeds: ClosedRange<UInt64>) throws -> (crits: Int, parried: [Int], normal: [Int]) {
+        var crits = 0, parried: [Int] = [], normal: [Int] = []
+        for seed in seeds {
+            var state = try ManualBattleEngine.make(teamA: [pet(.beast, variant: variant)], teamB: [pet(.beast, variant: variant)], seed: seed)
+            toughen(&state)
+            let result = try ManualBattleEngine.resolve(state, commands: [basic(state, 0), basic(state, 1)])
+            var wasParried = false, wasCrit = false
+            for event in result.events {
+                switch event.kind {
+                case "crit": crits += 1; wasCrit = true
+                case "parried": wasParried = true
+                case "damage":
+                    // 치명타가 섞인 타격은 기준 피해가 달라 비교에서 뺀다.
+                    if !wasCrit { if wasParried { parried.append(event.amount ?? 0) } else { normal.append(event.amount ?? 0) } }
+                    wasParried = false; wasCrit = false
+                default: break
+                }
+            }
+        }
+        return (crits, parried, normal)
+    }
+
+    func testParryCutsDamageToTenPercentAndOnlyRainbowCrits() throws {
+        let plain = try firstTurnHits(variant: 0, seeds: 1...300)
+        XCTAssertEqual(plain.crits, 0, "레인보우가 아니면 치명타가 없다")
+        XCTAssertFalse(plain.parried.isEmpty, "패링이 한 번도 안 나오면 규칙이 빠진 것")
+        XCTAssertGreaterThan(plain.normal.count, plain.parried.count, "패링 확률 상한은 40%")
+        let weakestNormal = try XCTUnwrap(plain.normal.min())
+        // 같은 매치업이라 일반 타격은 기준 피해의 90~100%, 패링은 그 10% 수준이어야 한다.
+        XCTAssertLessThanOrEqual(try XCTUnwrap(plain.parried.max()), max(1, weakestNormal / 5))
+
+        let rainbow = try firstTurnHits(variant: 4, seeds: 1...300)
+        // 600타 × 20% = 120 기대. 넉넉한 범위로 '있다/과하지 않다'만 고정한다.
+        XCTAssertTrue((60...180).contains(rainbow.crits), "crit=\(rainbow.crits)")
+    }
+
+    func testParryAndCritKeepReplayDeterministic() throws {
+        let state = try fixture()
+        let first = try ManualBattleEngine.resolve(state, commands: [basic(state, 0), basic(state, 1)])
+        let second = try ManualBattleEngine.resolve(state, commands: [basic(state, 0), basic(state, 1)])
+        XCTAssertEqual(first, second)
+    }
+
+    // MARK: - 관장 수동전
+
+    func testUnevenTeamsNeedExplicitOptInAndStillFinish() throws {
+        let a = [pet(.beast), pet(.warrior)], b = [pet(.machine), pet(.arcane), pet(.chaos)]
+        XCTAssertThrowsError(try ManualBattleEngine.make(teamA: a, teamB: b, seed: 7))
+        XCTAssertThrowsError(try ManualBattleEngine.make(teamA: a, teamB: [], seed: 7, allowUnevenTeams: true))
+        var state = try ManualBattleEngine.make(teamA: a, teamB: b, seed: 7, allowUnevenTeams: true)
+        var steps = 0
+        while !state.finished {
+            let command = try XCTUnwrap(ManualBattleEngine.chooseAI(state, side: 0))
+            state = try ManualBattleEngine.submit(state, command: command)
+            steps += 1
+            XCTAssertLessThan(steps, 200, "인원이 달라도 전투는 끝나야 한다")
+        }
+        XCTAssertNotNil(state.outcome)
+    }
+
+    /// 관장 팀이 수동 엔진의 팀 검증(종 유니크·강화 0...15)을 통과하지 못하면 '직접 지휘'가 시작 단계에서 죽는다.
+    func testEveryGymLeaderTeamIsPlayableManually() throws {
+        for region in BadgeRegion.allCases {
+            for tier in BadgeTier.allCases {
+                let team = GymOpponent.region(region, tier).team().members
+                XCTAssertNoThrow(try ManualBattleEngine.make(teamA: [BattlePetSnapshot(kind: .fox)], teamB: team,
+                    seed: 1, allowUnevenTeams: true), "\(region) \(tier)")
+            }
+        }
+    }
 }
 
 @MainActor
@@ -287,6 +360,69 @@ final class ManualBattleSessionTests: SandboxedTestCase {
             return response
         }
     }
+    /// 수동 랭크전 서버 — 시작은 ranked 로 표시하고, 경기가 끝나면 정산 결과를 붙여 돌려준다.
+    private final class RankedServer: ManualArenaTransport {
+        var state: ManualBattleState
+        var actions: [String] = []
+        let rating = RankingAPI.ManualRankedRating(delta: -13, newRating: 987, coinReward: 5, opponentNickname: "상대")
+        init() throws {
+            let team = [PetKind.fox, .wolf, .scrapBot, .warrior, .lancer].map { BattlePetSnapshot(kind: $0) }
+            state = try ManualBattleEngine.make(teamA: team, teamB: Array(team.reversed()), seed: 9)
+        }
+        private func response() -> RankingAPI.ManualArenaResponse {
+            var visible = state
+            visible.committedAI = nil; visible.seed = "0"; visible.randomState = "0"
+            return RankingAPI.ManualArenaResponse(state: visible, eligibleKinds: [], expiresAt: "2099-01-01T00:00:00Z",
+                ranked: true, rating: state.finished ? rating : nil)
+        }
+        func status(owner: String, hmac: String) async throws -> RankingAPI.ManualArenaStatus {
+            RankingAPI.ManualArenaStatus(enabled: true, records: [:], active: nil, rankedEnabled: true)
+        }
+        func register(team: [BattlePetSnapshot], owner: String, hmac: String) async throws {}
+        func send(_ pending: ManualPendingRequest, hmac: String) async throws -> RankingAPI.ManualArenaResponse {
+            actions.append(pending.action)
+            if pending.action == "command" {
+                state = try ManualBattleEngine.submit(state, command: JSONDecoder().decode(ManualCommand.self, from: Data(pending.commandJSON.utf8)))
+            }
+            return response()
+        }
+    }
+
+    func testRankedBattleNeedsServerOptInAndCreditsCoinsOnce() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let server = try RankedServer()
+        let team = server.state.teams[0].fighters.map(\.pet)
+        let session = ManualBattleSession(directory: dir, transport: server, credentials: { ("owner", "test-key") })
+        // 서버가 랭크 활성을 알려주기 전에는 랭크전을 시작하지 않는다.
+        session.startRemote(team: team, ranked: true)
+        try await drain(session)
+        XCTAssertTrue(server.actions.isEmpty)
+        await session.refreshServer()
+        XCTAssertTrue(session.rankedEnabled)
+        session.startRemote(team: team, ranked: true)
+        try await drain(session)
+        XCTAssertEqual(server.actions, ["start_ranked"])
+        XCTAssertTrue(session.isRanked)
+        XCTAssertNil(session.rankedRating)
+
+        let coins = Settings.shared.coins
+        session.submit(.surrender)
+        try await drain(session)
+        XCTAssertEqual(session.rankedRating, server.rating)
+        XCTAssertEqual(Settings.shared.coins, coins + 5)
+        // 같은 최종 응답을 새로고침·재실행으로 다시 받아도 코인은 한 번만.
+        await session.refreshServer()
+        let resumed = ManualBattleSession(directory: dir, transport: server, credentials: { ("owner", "test-key") })
+        await resumed.refreshServer()
+        XCTAssertEqual(resumed.rankedRating, server.rating)
+        XCTAssertEqual(Settings.shared.coins, coins + 5)
+        XCTAssertTrue(resumed.archive.records.isEmpty, "랭크전도 연습 기록을 건드리지 않는다")
+        resumed.discard()
+        XCTAssertFalse(resumed.isRanked)
+        XCTAssertNil(resumed.rankedRating)
+    }
+
     private func drain(_ session: ManualBattleSession) async throws {
         for _ in 0..<1000 {
             if !session.busy { return }
@@ -367,5 +503,19 @@ final class ManualBattleSessionTests: SandboxedTestCase {
         session.setBranch(.original, kind: .fox, team: [.fox])
         XCTAssertEqual(session.state?.teams[0].fighters[0].branch, .alternate)
         XCTAssertTrue(session.branches(for: [.fox, .wolf]).isEmpty)
+    }
+
+    func testGymSessionDoesNotTouchPracticeSave() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let practice = ManualBattleSession(directory: dir)
+        practice.start(teamA: [BattlePetSnapshot(kind: .fox)], teamB: [BattlePetSnapshot(kind: .scrapBot)])
+        let practiceID = try XCTUnwrap(practice.state?.id)
+        let gym = ManualBattleSession(directory: dir, fileName: ManualBattleSession.gymFileName)
+        XCTAssertNil(gym.state)
+        gym.start(teamA: [BattlePetSnapshot(kind: .fox)],
+                  teamB: [BattlePetSnapshot(kind: .scrapBot), BattlePetSnapshot(kind: .wolf)], allowUnevenTeams: true)
+        XCTAssertEqual(gym.state?.teams[1].fighters.count, 2)
+        XCTAssertEqual(ManualBattleSession(directory: dir).state?.id, practiceID)
     }
 }

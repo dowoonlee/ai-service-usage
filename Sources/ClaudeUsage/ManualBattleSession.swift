@@ -25,6 +25,10 @@ struct ManualPracticeArchive: Codable {
     var pendingRequest: ManualPendingRequest?
     var achievementPreview: ManualAchievementProgress?
     var achievementBattleIDs: Set<UUID>?
+    /// 수동 랭크전 — 진행 중인 서버 대전이 랭크인지, 정산 결과, 승리 코인을 이미 적립한 경기.
+    var remoteRanked: Bool?
+    var rankedRating: RankingAPI.ManualRankedRating?
+    var creditedRankedBattleIDs: Set<UUID>?
 
     mutating func recordResult() {
         guard let state, !state.tutorial, let outcome = state.outcome,
@@ -60,6 +64,7 @@ final class ManualBattleSession: ObservableObject {
     @Published private(set) var newAchievements: [ManualAchievement] = []
     @Published private(set) var eligibleKinds: [String] = []
     @Published private(set) var serverStatusMessage: String?
+    @Published private(set) var rankedEnabled = false
     private let fileURL: URL
     private let transport: any ManualArenaTransport
     private let credentialsProvider: (() -> (String, String)?)?
@@ -67,15 +72,21 @@ final class ManualBattleSession: ObservableObject {
     var state: ManualBattleState? { archive.state }
     var isRemote: Bool { archive.remoteOwner != nil }
     var hasPendingRequest: Bool { archive.pendingRequest != nil }
+    var isRanked: Bool { isRemote && archive.remoteRanked == true }
+    var rankedRating: RankingAPI.ManualRankedRating? { isRanked ? archive.rankedRating : nil }
 
-    init(directory: URL? = nil, transport: (any ManualArenaTransport)? = nil,
+    /// 관장전은 연습전 저장을 덮어쓰지 않도록 별도 파일을 쓴다.
+    static let gymFileName = "manual-gym-v1.json"
+
+    init(directory: URL? = nil, fileName: String = "manual-arena-v1.json",
+         transport: (any ManualArenaTransport)? = nil,
          credentials: (() -> (String, String)?)? = nil) {
         self.transport = transport ?? RankingManualArenaTransport()
         self.credentialsProvider = credentials
         officialAchievements = ManualAchievementStore.shared.progress(owner: credentials?()?.0 ?? Settings.shared.rankingDeviceID)
         let directory = directory ?? AppEnv.dataDirectory ?? FileManager.default.urls(for: .applicationSupportDirectory,
             in: .userDomainMask).first!.appendingPathComponent("ClaudeUsage", isDirectory: true)
-        fileURL = directory.appendingPathComponent("manual-arena-v1.json")
+        fileURL = directory.appendingPathComponent(fileName)
         do {
             if FileManager.default.fileExists(atPath: fileURL.path) {
                 let decoded = try JSONDecoder().decode(ManualPracticeArchive.self, from: Data(contentsOf: fileURL))
@@ -114,12 +125,14 @@ final class ManualBattleSession: ObservableObject {
         commit(updated)
     }
 
-    func start(teamA: [BattlePetSnapshot], teamB: [BattlePetSnapshot], tutorial: Bool = false) {
+    func start(teamA: [BattlePetSnapshot], teamB: [BattlePetSnapshot], tutorial: Bool = false,
+               allowUnevenTeams: Bool = false) {
         guard !isRemote, !hasPendingRequest, !busy else { return }
         newAchievements = []
         do {
             let state = try ManualBattleEngine.make(teamA: teamA, teamB: teamB,
-                branchesA: branches(for: teamA.map(\.kind)), seed: tutorial ? 20261025 : UInt64.random(in: 1...UInt64.max), tutorial: tutorial)
+                branchesA: branches(for: teamA.map(\.kind)), seed: tutorial ? 20261025 : UInt64.random(in: 1...UInt64.max), tutorial: tutorial,
+                allowUnevenTeams: allowUnevenTeams)
             var updated = archive
             updated.state = state; updated.initial = state
             commit(updated)
@@ -157,6 +170,7 @@ final class ManualBattleSession: ObservableObject {
         var updated = archive
         updated.state = nil; updated.initial = nil
         updated.remoteOwner = nil
+        updated.remoteRanked = nil; updated.rankedRating = nil
         newAchievements = []
         mayOverwriteSave = true
         commit(updated)
@@ -198,6 +212,7 @@ final class ManualBattleSession: ObservableObject {
         do {
             let status = try await transport.status(owner: owner, hmac: key)
             serverEnabled = status.enabled
+            rankedEnabled = status.enabled && status.rankedEnabled == true
             if status.enabled {
                 officialRecords = status.records
                 ManualMasteryStore.shared.replace(status.records, owner: owner)
@@ -225,8 +240,9 @@ final class ManualBattleSession: ObservableObject {
         }
     }
 
-    func startRemote(team: [BattlePetSnapshot]) {
-        guard !busy, !hasPendingRequest, archive.state == nil, team.count == 5,
+    /// `ranked`: 수동 랭크전 — 자동 랭크전과 같은 일일 판수를 쓰고 승패가 레이팅에 반영된다.
+    func startRemote(team: [BattlePetSnapshot], ranked: Bool = false) {
+        guard !busy, !hasPendingRequest, archive.state == nil, team.count == 5, !ranked || rankedEnabled,
               let (owner, key) = credentials else { return }
         newAchievements = []
         busy = true
@@ -237,7 +253,7 @@ final class ManualBattleSession: ObservableObject {
                 let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
                 let branches = String(decoding: try encoder.encode(branches(for: team.map(\.kind))), as: UTF8.self)
                 let requestedTeam = String(decoding: try encoder.encode(team), as: UTF8.self)
-                let pending = ManualPendingRequest(id: UUID(), owner: owner, action: "start", battleID: nil,
+                let pending = ManualPendingRequest(id: UUID(), owner: owner, action: ranked ? "start_ranked" : "start", battleID: nil,
                     revision: 0, commandJSON: requestedTeam, branchesJSON: branches)
                 var updated = archive; updated.pendingRequest = pending
                 commit(updated)
@@ -302,8 +318,20 @@ final class ManualBattleSession: ObservableObject {
         try Self.validate(result.state)
         var updated = archive
         updated.remoteOwner = owner; updated.state = result.state; updated.initial = nil
+        updated.remoteRanked = result.ranked; updated.rankedRating = result.rating
         if clearPending { updated.pendingRequest = nil }
+        // 승리 코인은 경기당 한 번 — 같은 최종 응답이 재시도·새로고침으로 여러 번 와도 다시 적립하지 않는다.
+        var credit: RankingAPI.ManualRankedRating?
+        if let rating = result.rating, result.state.finished {
+            var credited = updated.creditedRankedBattleIDs ?? []
+            if credited.insert(result.state.id).inserted { updated.creditedRankedBattleIDs = credited; credit = rating }
+        }
         commit(updated)
+        // 저장이 실제로 됐을 때만 적립한다(저장 실패 후 재수신 때 이중 적립 방지).
+        if let credit, credit.coinReward > 0, archive.creditedRankedBattleIDs?.contains(result.state.id) == true {
+            let winner = result.state.outcome?.winner
+            CoinLedger.shared.creditBattleWin(credit.coinReward, winner: winner == 0 ? "me" : (winner == 1 ? "opp" : "draw"))
+        }
         eligibleKinds = result.eligibleKinds
     }
 }

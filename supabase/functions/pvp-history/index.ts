@@ -74,6 +74,7 @@ Deno.serve(async (req: Request) => {
       teamA: lj.teamA ?? [],       // 도전자 팀
       teamB: lj.teamB ?? [],       // 방어자 팀
       events: lj.events ?? [],
+      manual: lj.manual === true,  // 수동 랭크전 — 자동전 재생 로그가 없다(events 빈 배열).
       maxHpA: lj.maxHpA ?? null,   // HP 실링(신규 로그만). 구 로그엔 없어 클라가 로컬 폴백.
       maxHpB: lj.maxHpB ?? null,
     };

@@ -1,7 +1,7 @@
 // Interactive rules v1. Keep numerical state and event payloads in parity with ManualBattleEngine.swift.
 import { BattleStats, BattleType, StatKind, battleTypeOf, collectionOf, computeStats, teamSynergyBonus,
   skillsFor, ultimateSkill, skillEffectiveness, stabMult, matchup, roundAway, EFFECTS } from "./pvp_policy.ts";
-import { BattlePetSnapshot } from "./battle_engine.ts";
+import { BattlePetSnapshot, parryChance, RAINBOW_VARIANT, RAINBOW_CRIT_CHANCE, RAINBOW_CRIT_MULT, PARRY_DAMAGE_MULT } from "./battle_engine.ts";
 import { RARITY } from "./pet_meta_gen.ts";
 
 export type Branch = "original" | "alternate";
@@ -236,7 +236,21 @@ export function resolve(original: State, commands: Command[]): State {
       if (defender.effects.length !== old) { effective = true; emit(s, enemy, "effectRemoved", "실드가 제거되었습니다."); }
     }
     if (m.power > 0 && defender.hp > 0) {
-      const amount = damageEstimate(m, f, defender, .9 + .1 * uniform(s), guarded[enemy]);
+      let amount = damageEstimate(m, f, defender, .9 + .1 * uniform(s), guarded[enemy]);
+      // 치명타 → 패링. 자동전과 같은 상수·확률식, Swift ManualBattleEngine 과 1:1.
+      // RNG draw 순서: 피해 편차 → (공격자가 레인보우면 치명타) → 패링.
+      if (f.pet.variant >= RAINBOW_VARIANT) {
+        const rolled = uniform(s) < RAINBOW_CRIT_CHANCE;
+        // 확정 치명타 궁극기는 damageEstimate 가 이미 ×1.5 — draw만 소비하고 겹쳐 적용하지 않는다.
+        if (rolled && m.special !== "critical") {
+          amount = Math.max(1, roundAway(amount * RAINBOW_CRIT_MULT));
+          emit(s, side, "crit", "치명타!", slot);
+        }
+      }
+      if (uniform(s) < parryChance(stat(defender, "spd"), stat(defender, "def"), stat(f, "spd"), stat(f, "def"))) {
+        amount = Math.max(1, roundAway(amount * PARRY_DAMAGE_MULT));
+        emit(s, enemy, "parried", `${defender.pet.kind} 퍼펙트 가드! 피해 90% 감소`, target);
+      }
       const hit = hurt(s, enemy, target, amount);
       const effectiveness = skillEffectiveness(m.type, battleTypeOf(defender.pet.kind));
       if (enemy === 0 && s.teams[0].lastSwitch === s.turn && hit.total > 0 && effectiveness === .5)
