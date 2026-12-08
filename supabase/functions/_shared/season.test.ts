@@ -48,11 +48,15 @@ Deno.test("일일 보상 — 같은 날 두 번은 같은 키(UNIQUE가 막는�
   assertEquals(a?.grantKey, `${adventDailyPrefix(2026)}10`);
 });
 
-Deno.test("완주 보상 — 정확히 임계값에 도달한 submit에서만", () => {
+Deno.test("완주 보상 — 임계값 이상이면 반환(실패한 날 다음 날 재시도)", () => {
   assertEquals(adventCompleteRewardFor(2026, ADVENT.completeThreshold - 1), null);
   assertEquals(adventCompleteRewardFor(2026, ADVENT.completeThreshold)?.grantKey, adventCompleteKey(2026));
   assertEquals(adventCompleteRewardFor(2026, ADVENT.completeThreshold)?.amount, 500);
-  assertEquals(adventCompleteRewardFor(2026, ADVENT.completeThreshold + 1), null, "그 다음 submit은 null");
+  assertEquals(
+    adventCompleteRewardFor(2026, ADVENT.completeThreshold + 1)?.grantKey,
+    adventCompleteKey(2026),
+    "임계값을 넘겨도 같은 키 — 중복은 UNIQUE가 막는다",
+  );
 });
 
 Deno.test("퀴즈 시즌 힌트 — 11/16~12/25만", () => {
