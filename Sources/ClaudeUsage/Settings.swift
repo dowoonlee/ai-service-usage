@@ -470,7 +470,7 @@ final class Settings: ObservableObject {
         }
         s.dailyRitualLastDay = today
     }
-    /// 클리어된 뱃지 ID 집합. 형식: `"<category>.<tier>"` (예: `"standup.production"`).
+    /// 클리어된 뱃지 ID 집합. 기존 도장 `"<category>.<tier>"`, 타입 리그 `"typeLeague.<type>.<tier>"`.
     @Published var clearedBadges: Set<String> {
         didSet { persist(clearedBadges, forKey: Keys.clearedBadges) }
     }
@@ -480,7 +480,7 @@ final class Settings: ObservableObject {
     @Published var creditedBadgeRewards: Set<String> {
         didSet { persist(creditedBadgeRewards, forKey: Keys.creditedBadgeRewards) }
     }
-    /// 마스터한 지역(BadgeRegion.rawValue)의 집합. 한 지역의 모든 도장 클리어 시 1회 프리미엄
+    /// 마스터한 지역(BadgeRegion.rawValue) 및 타입 리그 챔피언 지급 키 집합. 한 지역 클리어 시 1회 프리미엄
     /// 가챠권 지급 — dedup용. 한 번 들어가면 영구. (clearedBadges/completedCollections와 동일 패턴.)
     @Published var masteredRegions: Set<String> {
         didSet { persist(masteredRegions, forKey: Keys.masteredRegions) }
@@ -586,7 +586,7 @@ final class Settings: ObservableObject {
     @Published var ownedAccessories: Set<String> {
         didSet { persist(ownedAccessories, forKey: Keys.ownedAccessories) }
     }
-    /// 코인 구매로 unlock한 칭호 인벤토리. CardTitle.rawValue 보관 (자동 unlock 칭호는 미포함).
+    /// 구매 칭호와 일회성 도장 전술 칭호의 영구 인벤토리. CardTitle.rawValue 보관.
     @Published var ownedTitles: Set<String> {
         didSet { persist(ownedTitles, forKey: Keys.ownedTitles) }
     }

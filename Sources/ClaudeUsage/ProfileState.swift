@@ -64,6 +64,10 @@ struct ProfileState: Codable, Sendable {
         }
     }
 
+    var leagueTypesForRender: [BattleType] {
+        TypeGymLeague.clearedTypes(Set(clearedBadges))
+    }
+
     @MainActor
     func collectionRowsForRender() -> [(collection: PetCollection, complete: Bool)] {
         let completeSet = Set(completedCollections)

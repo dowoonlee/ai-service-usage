@@ -9,6 +9,8 @@ import SwiftUI
 struct GymView: View {
     @ObservedObject var settings: Settings = .shared
     @State private var selectedRegion: BadgeRegion = .coffee
+    private enum LeagueTab: String, CaseIterable { case regions = "기존 도장", types = "타입 리그" }
+    @State private var leagueTab: LeagueTab = .regions
     /// 시즌 이벤트 섬을 골랐는지. 섬은 `BadgeRegion`이 아니라 따로 든다 — 고르면 관장·카테고리 자리에 보스 카드가 온다.
     @State private var eventSelected = false
     /// 진행 중인 관장 배틀(sheet 트리거). nil이면 배틀 창 닫힘.
@@ -30,26 +32,33 @@ struct GymView: View {
         ScrollView {
             VStack(spacing: 12) {
                 header
-                // 시즌 보스의 진입점은 맵 위 하늘에 뜬 이벤트 섬이다. 섬이 있는 동안 월드가 위로 늘어나므로
-                // 맵 높이도 같은 비율로 키워 지상 지역이 평소와 같은 크기로 보이게 한다.
-                // 보스는 자기 창(`SeasonalBoss.window`)을 따른다. 맵 눈은 시즌 연출이 켜졌을 때.
-                let event = SeasonRegistry.activeBoss(now: eventNow ?? SeasonClock.now())
-                let season = event?.season
-                let boss = event?.boss
-                let onIsland = eventSelected && boss != nil
-                WorldMapView(selected: $selectedRegion, island: boss?.island,
-                             islandSelected: $eventSelected, islandAvatar: boss?.lead,
-                             snowing: SeasonRegistry.active()?.ambient != nil)
-                    .frame(height: Self.mapHeight(hasIsland: boss != nil))
-                    .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppRadius.lg)
-                            .stroke(Color.secondary.opacity(0.25), lineWidth: 0.5)
-                    )
-                if onIsland, let season, let boss {
-                    seasonBossSection(season: season, boss: boss)
+                Picker("도장 종류", selection: $leagueTab) {
+                    ForEach(LeagueTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented).labelsHidden()
+                if leagueTab == .types {
+                    TypeGymLeagueView(settings: settings) { activeBattle = GymBattleRequest(opponent: $0) }
                 } else {
-                    gymLeaderSection
+                    // 시즌 보스의 진입점은 맵 위 하늘에 뜬 이벤트 섬이다. 섬이 있는 동안 월드가 위로 늘어나므로
+                    // 맵 높이도 같은 비율로 키워 지상 지역이 평소와 같은 크기로 보이게 한다.
+                    // 보스는 자기 창(`SeasonalBoss.window`)을 따른다. 맵 눈은 시즌 연출이 켜졌을 때.
+                    let event = SeasonRegistry.activeBoss(now: eventNow ?? SeasonClock.now())
+                    let season = event?.season
+                    let boss = event?.boss
+                    let onIsland = eventSelected && boss != nil
+                    WorldMapView(selected: $selectedRegion, island: boss?.island,
+                                 islandSelected: $eventSelected, islandAvatar: boss?.lead,
+                                 snowing: SeasonRegistry.active()?.ambient != nil)
+                        .frame(height: Self.mapHeight(hasIsland: boss != nil))
+                        .clipShape(RoundedRectangle(cornerRadius: AppRadius.lg))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: AppRadius.lg)
+                                .stroke(Color.secondary.opacity(0.25), lineWidth: 0.5)
+                        )
+                    if onIsland, let season, let boss {
+                        seasonBossSection(season: season, boss: boss)
+                    } else {
+                        gymLeaderSection
+                    }
                 }
             }
             .padding(16)
@@ -227,7 +236,7 @@ struct GymView: View {
     // MARK: - Header
 
     private var header: some View {
-        let progress = BadgeRegistry.totalProgress(settings)
+        let progress = TypeGymLeague.combinedProgress(settings)
         return HStack(spacing: 8) {
             Image(systemName: "trophy.fill")
                 .foregroundStyle(.yellow)
@@ -271,7 +280,7 @@ struct GymView: View {
 
     // MARK: - Tier 색 / 굵기
 
-    fileprivate static func strokeColor(for tier: BadgeTier) -> Color {
+    static func strokeColor(for tier: BadgeTier) -> Color {
         switch tier {
         case .localhost:  return Color(white: 0.50)
         case .dev:        return Color(red: 0.20, green: 0.50, blue: 0.95)

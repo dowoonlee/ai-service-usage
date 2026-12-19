@@ -32,7 +32,7 @@ jobs:
       # 고치는 걸 잊으면 조용히 CI 밖에 남는다(정책 테스트가 실제로 그럴 뻔했다).
       # 현재 포함: pvp_engine 파리티 골든 / hmac 서명 파리티 / 서버 정책 경계.
       - name: Server tests (파리티 골든 + 정책 경계)
-        run: deno test supabase/functions/_shared/
+        run: deno test supabase/functions/_shared/ supabase/functions/submit/
 
       - name: Manual battle Swift parity fixture freshness
         run: |

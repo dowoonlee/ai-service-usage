@@ -1,0 +1,4 @@
+Pixel-Boy and AAA
+Source: https://pixel-boy.itch.io/ninja-adventure-asset-pack
+CC0 1.0 Universal. Ninja Adventure - Asset Pack.zip. Original characters, animals and monsters.
+Adaptation: selected side-facing frames, extracted transparent horizontal strips, aligned and union-cropped.

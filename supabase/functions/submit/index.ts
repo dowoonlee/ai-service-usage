@@ -21,6 +21,7 @@ import { adventCompleteRewardFor, adventDailyPrefix, adventDailyRewardFor, kstDa
 import { isValidUUID } from "../_shared/validation.ts";
 import { evaluateCap } from "../_shared/caps.ts";
 import { weeklyVpMilestones, weeklyVpWindow } from "../_shared/weekly_vp.ts";
+import { profileArrayOverflow } from "./profile_sanity.ts";
 
 interface SubmitPayload {
   deviceId: string;
@@ -44,25 +45,6 @@ interface SubmitRequest {
 // 버전 문자열 sanity — 문자열 + 1..64자만 통과, 아니면 undefined (해당 컬럼 미갱신).
 function sanitizeVersion(v: unknown): string | undefined {
   return typeof v === "string" && v.length > 0 && v.length <= 64 ? v : undefined;
-}
-
-// 프로필 위조 sanity. profileJson은 opaque 표시용이고 내용 진실성은 서버가 검증 불가다
-// (클라 자가신고 + 사용량 서버 재계산 불가). 순위/보상은 total_coins(HMAC submit으로만 증가)
-// 로만 산정하므로 프로필 위조의 피해는 "보드에 가짜 카드 노출"로 제한된다. 다만 배열 길이가
-// 절대 상한을 넘는 명백한 오염/blob 폭주는 abuse_flags로 기록한다(저장은 막지 않음 — 표시
-// 데이터라 차단 무의미). 상한은 실제 최대치(컬렉션 11, 뱃지 카테고리×티어)보다 넉넉히 둬
-// false positive를 0으로 만든다.
-const PROFILE_MAX_COLLECTIONS = 30;
-const PROFILE_MAX_BADGES = 80;
-
-function profileArrayOverflow(profile: unknown): { field: string; len: number } | null {
-  if (!profile || typeof profile !== "object") return null;
-  const p = profile as Record<string, unknown>;
-  const cols = Array.isArray(p.completedCollections) ? p.completedCollections.length : 0;
-  if (cols > PROFILE_MAX_COLLECTIONS) return { field: "completedCollections", len: cols };
-  const badges = Array.isArray(p.clearedBadges) ? p.clearedBadges.length : 0;
-  if (badges > PROFILE_MAX_BADGES) return { field: "clearedBadges", len: badges };
-  return null;
 }
 
 // ts 허용 윈도우. 클라이언트 시계가 60분 이상 어긋난 경우만 reject.

@@ -51,6 +51,8 @@ enum BattleType: String, CaseIterable, Codable, Hashable {
         }
     }
 
+    var iconResourceName: String { "syn_\(rawValue)" }
+
     var displayName: String {
         switch self {
         case .beast:   return "Beast"
@@ -64,7 +66,7 @@ enum BattleType: String, CaseIterable, Codable, Hashable {
 }
 
 extension PetCollection {
-    /// 컬렉션(19) → 배틀 타입(6). 밸런스 레버 — 종 편중 시 여기서 재배치.
+    /// 컬렉션(31) → 배틀 타입(6). 밸런스 레버 — 종 편중 시 여기서 재배치.
     /// (docs/plans/pet-battle.md §2-4 매핑과 1:1)
     var battleType: BattleType {
         switch self {
@@ -79,6 +81,30 @@ extension PetCollection {
         case .ciRunners:
             return .machine
         case .happyPath, .helloWorld:
+            return .mascot
+        case .wildThreads:
+            return .beast
+        case .reviewGuard:
+            return .warrior
+        case .edgeNodes:
+            return .machine
+        case .forestRuntime:
+            return .arcane
+        case .redTeam:
+            return .chaos
+        case .buildGuild:
+            return .mascot
+        case .packetSafari:
+            return .beast
+        case .stealthOps:
+            return .warrior
+        case .serviceDroids:
+            return .machine
+        case .spellCache:
+            return .arcane
+        case .faultDomain:
+            return .chaos
+        case .comfortQueue:
             return .mascot
         }
     }

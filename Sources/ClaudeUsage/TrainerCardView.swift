@@ -20,8 +20,9 @@ struct TrainerCardView: View {
     let stats: TrainerStats
     /// (BadgeCategory, cleared, available) tuple — 도장 카테고리 전체(현재 19).
     let badges: [BadgeRow]
-    /// (PetCollection, complete) tuple — 컬렉션 전체(현재 19).
+    /// (PetCollection, complete) tuple — 컬렉션 전체(현재 31).
     let collections: [(collection: PetCollection, complete: Bool)]
+    var leagueTypes: [BattleType] = []
     /// 캡처용 워터마크. preview에선 보이는 게 자연스럽고 export 시도 그대로 박힘.
     var showWatermark: Bool = true
     /// 깃발 이펙트에 걸 길드 로고. **이 카드 주인의 길드를 아는 화면만** 넘긴다
@@ -370,16 +371,24 @@ struct TrainerCardView: View {
 
     // MARK: - Badges + Collections
 
-    /// 도장 뱃지 19 + 컬렉션 19. 레이아웃 옵션 제거 — 항상 두 행 노출.
-    /// dot 행이 카드 폭을 넘지 않도록 개수에 맞춰 dot 지름을 축소한다 (base 이하로만, 최소 9).
-    /// 컬렉션(sets)이 19개로 늘면서 고정 16pt × 19개 + 라벨이 카드 내부폭을 초과해 body 전체가
-    /// 넓어지고 `.frame(width)` center 정렬로 좌우가 잘리던 회귀를 막는다.
-    /// available = 카드폭 - padding(36) - 라벨(80) - 라벨/도트 간격(6) - 우측 여유(8).
-    private func rowDotSize(count: Int, base: CGFloat, spacing: CGFloat = 5) -> CGFloat {
-        guard count > 1 else { return base }
-        let available = width - 36 - 80 - 6 - 8
-        let raw = (available - CGFloat(count - 1) * spacing) / CGFloat(count)
+    /// 도장 뱃지와 컬렉션 훈장을 획득 순서대로 표시한다.
+    /// 카드의 패딩·라벨·간격·우측 여유를 제외한 dot 영역.
+    private static func dotAreaWidth(_ width: CGFloat) -> CGFloat {
+        max(9, width - 36 - 80 - 6 - 8)
+    }
+
+    private static func rowDotSize(count: Int, base: CGFloat, width: CGFloat) -> CGFloat {
+        guard count > 1 else { return min(base, dotAreaWidth(width)) }
+        let raw = (dotAreaWidth(width) - CGFloat(count - 1) * 5) / CGFloat(count)
         return min(base, max(9, raw))
+    }
+
+    /// 모든 컬렉션 훈장이 9pt 이상으로 표시되도록 필요한 경우 균등하게 여러 줄에 배치한다.
+    static func collectionDotLayout(count: Int, width: CGFloat) -> (perRow: Int, size: CGFloat) {
+        let capacity = max(1, Int((dotAreaWidth(width) + 5) / 14))
+        let rows = max(1, (count + capacity - 1) / capacity)
+        let perRow = max(1, (count + rows - 1) / rows)
+        return (perRow, rowDotSize(count: perRow, base: 16, width: width))
     }
 
     private var badgesSection: some View {
@@ -388,16 +397,22 @@ struct TrainerCardView: View {
         // 밀도만 높아지고, 남은 개수만큼 dot이 작아져 획득분마저 안 보인다.
         let earnedBadges = badges.filter(\.cleared)
         let completedCollections = collections.filter(\.complete)
-        let badgeSize = rowDotSize(count: earnedBadges.count, base: 20)
-        let setSize = rowDotSize(count: completedCollections.count, base: 16)
+        let badgeCount = earnedBadges.count + leagueTypes.count
+        let badgeGap = badgeCount > 1
+            ? min(5, max(1, (Self.dotAreaWidth(width) - CGFloat(badgeCount) * 9) / CGFloat(badgeCount - 1)))
+            : 5
+        let badgeSize = badgeCount > 1
+            ? min(20, max(9, (Self.dotAreaWidth(width) - CGFloat(badgeCount - 1) * badgeGap) / CGFloat(badgeCount)))
+            : 20
+        let setLayout = Self.collectionDotLayout(count: completedCollections.count, width: width)
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 Text("BADGES")
                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 80, alignment: .leading)
-                HStack(spacing: 5) {
-                    if earnedBadges.isEmpty {
+                HStack(spacing: badgeGap) {
+                    if badgeCount == 0 {
                         // 아직 하나도 없을 때 — 행 높이를 유지해 카드 레이아웃이 흔들리지 않게 한다.
                         Text("—")
                             .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -407,24 +422,36 @@ struct TrainerCardView: View {
                         ForEach(earnedBadges, id: \.category.rawValue) { b in
                             badgeDot(size: badgeSize, category: b.category)
                         }
+                        ForEach(leagueTypes, id: \.self) { type in
+                            if let icon = PetSprite.icon(named: type.iconResourceName) {
+                                Image(nsImage: icon).resizable().interpolation(.none).scaledToFit()
+                                    .frame(width: badgeSize, height: badgeSize)
+                                    .help("\(type.displayName) 타입 리그")
+                            }
+                        }
                     }
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 6) {
+            HStack(alignment: .top, spacing: 6) {
                 Text("SETS")
                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(width: 80, alignment: .leading)
-                HStack(spacing: 5) {
+                VStack(alignment: .leading, spacing: 3) {
                     if completedCollections.isEmpty {
                         Text("—")
                             .font(.system(size: 11, weight: .bold, design: .monospaced))
                             .foregroundStyle(.white.opacity(0.3))
                             .frame(height: 16)
                     } else {
-                        ForEach(completedCollections, id: \.collection.rawValue) { c in
-                            collectionDot(size: setSize, collection: c.collection)
+                        ForEach(Array(stride(from: 0, to: completedCollections.count, by: setLayout.perRow)), id: \.self) { start in
+                            HStack(spacing: 5) {
+                                ForEach(completedCollections[start..<min(start + setLayout.perRow, completedCollections.count)],
+                                        id: \.collection.rawValue) { c in
+                                    collectionDot(size: setLayout.size, collection: c.collection)
+                                }
+                            }
                         }
                     }
                 }
@@ -579,7 +606,7 @@ struct TrainerStats: Codable {
             coinsTotalEarned: s.coinsTotalEarned,
             totalPulls: totalPulls,
             badgesCleared: s.clearedBadges.count,
-            badgesTotal: availBadges.count * BadgeTier.allCases.count,
+            badgesTotal: availBadges.count * BadgeTier.allCases.count + TypeGymLeague.badgeCount,
             collectionsComplete: s.completedCollections.count,
             collectionsTotal: PetCollection.allCases.count
         )

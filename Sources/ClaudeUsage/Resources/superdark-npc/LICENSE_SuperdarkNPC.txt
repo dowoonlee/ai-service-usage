@@ -1,0 +1,4 @@
+Superdark, inspired by 0x72
+Source: https://superdark.itch.io/16x16-free-npc-pack
+Author permits free and commercial use, modification and unrestricted use. Attribution appreciated. Source: Fantasy RPG NPCs - Individuel Frames.rar.
+Adaptation: original animation frames combined into transparent horizontal sprite strips, union-cropped.

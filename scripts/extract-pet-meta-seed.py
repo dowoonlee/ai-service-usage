@@ -7,7 +7,7 @@ stdout으로 출력한다. 배포 시 1회 실행해 서버 테이블을 현재 
 - 소스: Sources/ClaudeUsage/{PetSprite,PetDescriptions,Quotes}.swift
 - 출력 SQL은 ON CONFLICT (kind) DO UPDATE — 반복 실행 안전(현재 코드값으로 덮어씀).
 - 코드 포맷(특히 PetDefinition/perPet 리터럴)이 크게 바뀌면 아래 정규식도 함께 갱신할 것.
-- 추출 종 수를 stderr로 보고하니, 기대값(현 79종)과 맞는지 확인하고 적용한다.
+- 추출 종 수를 stderr로 보고하니, 현재 PetKind 등록 수과 맞는지 확인하고 적용한다.
 """
 import re
 import json
@@ -34,8 +34,9 @@ def sql_quote(s: str) -> str:
 sprite = read("PetSprite.swift")
 names: dict[str, str] = {}
 for m in re.finditer(
-    r'case \.(\w+):\s*\n\s*return PetDefinition\(prefix:\s*"[^"]*",\s*displayName:\s*"((?:[^"\\]|\\.)*)"',
-    sprite,
+    r'case \.(\w+):(?:(?!case \.).)*?displayName:\s*"((?:[^"\\]|\\.)*)"',
+    sprite.split("var def: PetDefinition", 1)[1].split("var displayName", 1)[0],
+    re.S,
 ):
     names[m.group(1)] = unescape_swift(m.group(2))
 

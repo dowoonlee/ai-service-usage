@@ -35,11 +35,13 @@ struct TrainerHonorsView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 10)], spacing: 14) {
                 ForEach(PetCollection.allCases, id: \.self) { CollectionBadge(collection: $0, settings: settings) }
             }
+            Divider()
+            CollectionMilestoneShelf(settings: settings)
         }
     }
 
     private var gym: some View {
-        let progress = BadgeRegistry.totalProgress(settings)
+        let progress = TypeGymLeague.combinedProgress(settings)
         return VStack(alignment: .leading, spacing: 12) {
             Text("도장 뱃지  \(progress.cleared) / \(progress.total)").font(.headline)
             HStack {
@@ -50,6 +52,8 @@ struct TrainerHonorsView: View {
             seasonalVictories
             Divider()
             GymBadgeShelf()
+            Divider()
+            TypeLeagueHonorsView(settings: settings)
         }
     }
 
@@ -341,5 +345,30 @@ private struct CollectionBadgeTooltip: View {
             }
         }
         .frame(width: 18, height: 18)
+    }
+}
+
+
+@MainActor
+struct CollectionMilestoneShelf: View {
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("상위 수집 훈장").font(.headline)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 185), spacing: 12)], spacing: 12) {
+                ForEach(CollectionMilestone.all) { milestone in
+                    let value = milestone.metric.count(settings)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(milestone.title.displayName, systemImage: value >= milestone.target ? "checkmark.seal.fill" : "lock")
+                            .font(.caption.bold()).foregroundStyle(value >= milestone.target ? Color.primary : Color.secondary)
+                        Text("\(milestone.metric.sectionName) · \(value) / \(milestone.target)")
+                            .font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        LeagueProgressBar(current: value, target: milestone.target)
+                    }
+                    .padding(8).background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: AppRadius.md))
+                }
+            }
+        }
     }
 }

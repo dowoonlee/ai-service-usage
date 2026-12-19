@@ -13,6 +13,7 @@ import { verifyHmac } from "../_shared/hmac.ts";
 import { isValidUUID } from "../_shared/validation.ts";
 import { RATING_K, DAILY_RANK_LIMIT, WIN_COIN_BASE, RANKED_TEAM_SIZE } from "../_shared/pvp_policy.ts";
 import { simulate, finalStats, BattleTeam } from "../_shared/battle_engine.ts";
+import { incompatiblePetRosterResponse } from "../_shared/pet_roster.ts";
 
 interface ChallengePayload { action: string; deviceId: string; ts: number; }
 
@@ -97,6 +98,8 @@ Deno.serve(async (req: Request) => {
   if (pool.length === 0) return errorResponse(409, "no_opponent");
   const opp = pool[Math.floor(Math.random() * pool.length)];
   const oppTeam = opp.team_json as BattleTeam;
+  const rosterError = incompatiblePetRosterResponse(req, [...myTeam, ...oppTeam].map(pet => pet.kind));
+  if (rosterError) return rosterError;
 
   // 4) 일일 카운트 원자적 선점 — 시뮬 **전에** 확정한다. 예전엔 맨 끝에서 (읽은 값 + 1)을
   //    upsert해서, 동시 요청이 전부 같은 값을 읽고 제한을 통과하는 구멍이 있었다.

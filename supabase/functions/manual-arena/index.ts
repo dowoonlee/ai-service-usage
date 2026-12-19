@@ -5,6 +5,7 @@ import { isValidUUID } from "../_shared/validation.ts";
 import { makeBattle, publicState, submit, State, Command, Branch } from "../_shared/manual_battle.ts";
 import { BattlePetSnapshot } from "../_shared/battle_engine.ts";
 import { RATING_K, DAILY_RANK_LIMIT, WIN_COIN_BASE } from "../_shared/pvp_policy.ts";
+import { incompatiblePetRosterResponse } from "../_shared/pet_roster.ts";
 
 // Flat signed payload: nested command / branches are canonical JSON strings from the client.
 interface Payload { action: string; deviceId: string; ts: number; requestId: string;
@@ -13,6 +14,7 @@ interface SessionRow { id: string; state_json: State; status: string; expires_at
   ranked?: boolean; opponent_device?: string | null; rated_at?: string | null; rating_delta?: number | null;
   rating_before?: number | null; rating_after?: number | null; opponent_rating_before?: number | null }
 type Db = ReturnType<typeof getDb>;
+const sessionKinds = (row: SessionRow) => row.state_json.teams.flatMap(team => team.fighters.map(fighter => fighter.pet.kind));
 const RATING_WINDOW = 200, POOL_LIMIT = 100;   // pvp-challenge 와 같은 매칭 창
 const todayKst = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 /** 승리 코인은 로컬 경제 — 서버는 금액만 돌려준다(pvp-challenge 와 같은 식). 정산 결과만으로 정해지므로 재시도해도 같은 값. */
@@ -72,6 +74,8 @@ Deno.serve(async req => {
         db.from("manual_achievements").select("achievement_id,progress,unlocked_at").eq("device_id", p.deviceId),
       ]);
       if (records.error || sessions.error || achievements.error) return errorResponse(500, "state_read_failed");
+      const rosterError = sessions.data && incompatiblePetRosterResponse(req, sessionKinds(sessions.data as SessionRow));
+      if (rosterError) return rosterError;
       return jsonResponse({ enabled: true, records: Object.fromEntries((records.data ?? []).map(r => [r.kind,
         { wins: r.wins, originalWins: r.original_wins, alternateWins: r.alternate_wins }])),
         active: sessions.data ? await response(db, sessions.data as SessionRow) : null,
@@ -91,7 +95,11 @@ Deno.serve(async req => {
       const { data: prior, error: priorError } = await db.from("manual_arena_sessions").select("*")
         .eq("device_id", p.deviceId).eq("tenant_id", tenant).eq("start_request_id", p.requestId).maybeSingle();
       if (priorError) return errorResponse(500, "state_read_failed");
-      if (prior) return prior.start_fingerprint === hash ? jsonResponse(await response(db, prior as SessionRow)) : errorResponse(409, "request_conflict");
+      if (prior) {
+        if (prior.start_fingerprint !== hash) return errorResponse(409, "request_conflict");
+        const rosterError = incompatiblePetRosterResponse(req, sessionKinds(prior as SessionRow));
+        return rosterError ?? jsonResponse(await response(db, prior as SessionRow));
+      }
       const { data: registered, error: teamError } = await db.from("pvp_teams").select("team_json")
         .eq("device_id", p.deviceId).eq("tenant_id", tenant).maybeSingle();
       if (teamError) return errorResponse(500, "team_read_failed");
@@ -128,6 +136,8 @@ Deno.serve(async req => {
       const eligible = allVerified ? team.filter(p => p.variant === 4).map(p => p.kind) : [];
       const seed = crypto.getRandomValues(new BigUint64Array(1))[0] || 1n;
       const picked = candidates[crypto.getRandomValues(new Uint32Array(1))[0] % candidates.length];
+      const rosterError = incompatiblePetRosterResponse(req, [...team, ...picked.team_json].map(pet => pet.kind));
+      if (rosterError) return rosterError;
       const state = makeBattle(team, picked.team_json, seed, crypto.randomUUID(), branches);
       state.achievementsEligible = allVerified;
       const common = { p_id: state.id, p_device: p.deviceId, p_tenant: tenant,
@@ -145,6 +155,8 @@ Deno.serve(async req => {
       .eq("device_id", p.deviceId).eq("tenant_id", tenant).maybeSingle();
     if (error) return errorResponse(500, "state_read_failed");
     if (!row) return errorResponse(404, "battle_not_found");
+    const rosterError = incompatiblePetRosterResponse(req, sessionKinds(row as SessionRow));
+    if (rosterError) return rosterError;
     if (p.action === "state") return jsonResponse(await response(db, row as SessionRow));
     const hash = await fingerprint(`${p.revision}:${p.commandJson}`);
     const { data: cached, error: cacheError } = await db.from("manual_arena_requests").select("fingerprint,response")

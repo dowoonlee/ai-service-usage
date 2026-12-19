@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 펫 75종을 의미 단위로 묶는 컬렉션 (도감의 "셋 보너스" 단위).
+/// 펫을 의미 단위로 묶는 컬렉션 (도감의 "셋 보너스" 단위).
 ///
 /// 한 컬렉션의 모든 기본 펫을 모으면 일회성 코인 보너스를 지급하고 내 기록의 훈장에 등재한다.
 ///
@@ -32,6 +32,32 @@ enum PetCollection: String, CaseIterable, Codable {
     case tenXEngineer       // "10x Engineer"          — LuizMelo 히어로/전사/마법사
     case emotionalSupport   // "Emotional Support"     — LuizMelo 반려 고양이·강아지
 
+    case wildThreads
+    case reviewGuard
+    case edgeNodes
+    case forestRuntime
+    case redTeam
+    case buildGuild
+
+    case packetSafari
+    case stealthOps
+    case serviceDroids
+    case spellCache
+    case faultDomain
+    case comfortQueue
+
+    /// 이번 확장 전 19개 컬렉션의 완성 업적을 계속 판정하기 위한 고정 범위.
+    static let expansionCollections: Set<PetCollection> = [.wildThreads, .reviewGuard, .edgeNodes, .forestRuntime, .redTeam, .buildGuild]
+    static let legacyCollections: [PetCollection] = [
+        .mainframe, .dns, .npmInstall, .nodeModules, .todoSince2019, .wontfix,
+        .fridayDeploy, .vibeCoders, .tokenBurners, .rustEvangelists, .noVerify,
+        .happyPath, .onCall, .ciRunners, .helloWorld, .oomKilled, .deprecated,
+        .tenXEngineer, .emotionalSupport,
+    ]
+
+    /// 2차 확장 50종의 업적 판정 범위. 1차 확장 컬렉션의 완료 조건은 유지한다.
+    static let secondExpansionCollections: Set<PetCollection> = [.packetSafari, .stealthOps, .serviceDroids, .spellCache, .faultDomain, .comfortQueue]
+
     var displayName: String {
         switch self {
         case .mainframe:        return "Works on My Machine"
@@ -53,6 +79,18 @@ enum PetCollection: String, CaseIterable, Codable {
         case .deprecated:       return "Deprecated"
         case .tenXEngineer:     return "10x Engineer"
         case .emotionalSupport: return "Emotional Support"
+        case .wildThreads: return "Wild Threads"
+        case .reviewGuard: return "Review Required"
+        case .edgeNodes: return "Edge Nodes"
+        case .forestRuntime: return "Forest Runtime"
+        case .redTeam: return "Red Team"
+        case .buildGuild: return "Build Guild"
+        case .packetSafari: return "Packet Safari"
+        case .stealthOps: return "Stealth Ops"
+        case .serviceDroids: return "Service Droids"
+        case .spellCache: return "Spell Cache"
+        case .faultDomain: return "Fault Domain"
+        case .comfortQueue: return "Comfort Queue"
         }
     }
 
@@ -78,6 +116,18 @@ enum PetCollection: String, CaseIterable, Codable {
         case .deprecated:       return "멸종했어야 하는데 아직 prod에 살아있는 태초의 것들"
         case .tenXEngineer:     return "혼자서 팀 하나를 갈아넣는 전설의 실력자들"
         case .emotionalSupport: return "번아웃을 버티게 해주는 반려동물들"
+        case .wildThreads: return "병렬로 달리는 자연산 워커들"
+        case .reviewGuard: return "승인 도장 없이는 지나갈 수 없습니다"
+        case .edgeNodes: return "가장 먼 노드에서도 지켜지는 연결"
+        case .forestRuntime: return "의존성의 뿌리에서 피어난 마법"
+        case .redTeam: return "장애와 허점을 찾아 어둠을 누비는 테스터들"
+        case .buildGuild: return "함께 빌드하고 서로의 체력을 지키는 마을"
+        case .packetSafari: return "여러 경로를 달리며 병목을 찾는 야생 워커들"
+        case .stealthOps: return "알림 없이 조용히 완료하는 작업대"
+        case .serviceDroids: return "서비스 요청을 받는 자동화 정비팀"
+        case .spellCache: return "오래 기억되는 주문과 마력의 저장소"
+        case .faultDomain: return "격리 경계를 시험하는 장애 실험단"
+        case .comfortQueue: return "지친 팀에는 휴식 요청을 큐에 넣어요"
         }
     }
 
@@ -105,6 +155,18 @@ enum PetCollection: String, CaseIterable, Codable {
         case .deprecated:       return Color(red: 0.85, green: 0.45, blue: 0.15)  // burnt orange
         case .tenXEngineer:     return Color(red: 0.82, green: 0.64, blue: 0.28)  // gold
         case .emotionalSupport: return Color(red: 0.95, green: 0.60, blue: 0.72)  // soft pink
+        case .wildThreads: return Color(red: 0.40, green: 0.70, blue: 0.40)
+        case .reviewGuard: return Color(red: 0.29, green: 0.56, blue: 0.73)
+        case .edgeNodes: return Color(red: 0.28, green: 0.73, blue: 0.69)
+        case .forestRuntime: return Color(red: 0.61, green: 0.43, blue: 0.80)
+        case .redTeam: return Color(red: 0.84, green: 0.30, blue: 0.38)
+        case .buildGuild: return Color(red: 0.91, green: 0.70, blue: 0.27)
+        case .packetSafari: return Color(red: 0.72, green: 0.53, blue: 0.30)
+        case .stealthOps: return Color(red: 0.33, green: 0.51, blue: 0.70)
+        case .serviceDroids: return Color(red: 0.36, green: 0.77, blue: 0.73)
+        case .spellCache: return Color(red: 0.72, green: 0.56, blue: 0.90)
+        case .faultDomain: return Color(red: 0.83, green: 0.42, blue: 0.33)
+        case .comfortQueue: return Color(red: 0.88, green: 0.63, blue: 0.55)
         }
     }
 
@@ -131,6 +193,18 @@ enum PetCollection: String, CaseIterable, Codable {
         case .deprecated:       return "hourglass"                          // 멸종·구시대(공룡)
         case .tenXEngineer:     return "bolt.fill"                          // 전설의 실력자
         case .emotionalSupport: return "heart.fill"                         // 반려동물
+        case .wildThreads: return "pawprint.fill"
+        case .reviewGuard: return "checkmark.shield.fill"
+        case .edgeNodes: return "cpu.fill"
+        case .forestRuntime: return "leaf.fill"
+        case .redTeam: return "exclamationmark.shield.fill"
+        case .buildGuild: return "person.3.fill"
+        case .packetSafari: return "safari.fill"
+        case .stealthOps: return "eye.slash.fill"
+        case .serviceDroids: return "antenna.radiowaves.left.and.right"
+        case .spellCache: return "sparkles"
+        case .faultDomain: return "waveform.path.ecg"
+        case .comfortQueue: return "heart.circle.fill"
         }
     }
 
@@ -192,6 +266,45 @@ enum PetCollection: String, CaseIterable, Codable {
         case .emotionalSupport:
             return [.cat1, .cat2, .cat3, .cat4, .cat5, .cat6,
                     .akita, .goldenRetriever, .greatDane, .saintBernard, .schnauzer, .husky]
+        case .wildThreads:
+            return [.forestBear, .direWolf, .centaurScout, .centaurCourier, .hellHound,
+                    .nightmareSteed]
+        case .reviewGuard:
+            return [.forestBandit, .woodElfScout, .woodElfGuard, .elvenSentinel, .forestRanger,
+                    .royalArcher, .royalEliteKnight, .royalHeavyKnight, .royalKing, .royalGuard,
+                    .mountainKing, .gothicHunter]
+        case .edgeNodes:
+            return [.goldGuardian, .stoneGolem, .lynxVanguard, .lynxCipher, .turretWalker,
+                    .visorWalker, .probeSpider, .shieldDisk, .signalDrone]
+        case .forestRuntime:
+            return [.forestEnt, .gnollShaman, .highElfPrincess, .highElfKing, .giantSpore,
+                    .tinySpore, .hermitWizard, .royalAlchemist, .royalBishop, .apprenticeMage,
+                    .arcaneMerchant, .infernoSkull]
+        case .redTeam:
+            return [.gnollBrute, .gnollOverseer, .gnollScout, .forestTroll, .royalExecutioner,
+                    .royalThief, .gothicWraith, .hellBeast, .gothicDemon]
+        case .buildGuild:
+            return [.forestFairy, .forestCleric, .villageSmith, .villageButcher, .townHerald,
+                    .desertMerchant, .villageNun, .royalPrincess, .royalQueen, .villageNeighbor]
+        case .packetSafari:
+            return [.savannaLion, .savannaHyena, .relayHorse, .azureParrot, .branchMonkey,
+                    .tunnelMole, .giantTanuki]
+        case .stealthOps:
+            return [.azureNinja, .bombNinja, .indigoSamurai, .whiteInspector, .crimsonFighter,
+                    .maskedTanuki]
+        case .serviceDroids:
+            return [.stealthMech, .limeMech, .grayMech, .goldenAutomaton, .orbitDroid,
+                    .rocketDroid, .treadDroid, .labMechaTitan, .sparkMineDrone, .cyberPrisoner]
+        case .spellCache:
+            return [.bambooSprite, .frostFlame, .jadeLantern, .cloudWisp, .jadeDrake,
+                    .lionShaman, .bambooOracle, .stormTengu]
+        case .faultDomain:
+            return [.crimsonBeast, .floatingEyelet, .scarletCyclops, .azureReptile,
+                    .redWebSpider, .skeletalFiend, .demonOrb, .emeraldSquid]
+        case .comfortQueue:
+            return [.snackHamster, .pastureCow, .sturdyDonkey, .cyclopsCat, .peachAxolotl,
+                    .ceruleanButterfly, .rubyHeart, .pondKappa, .shellMollusc, .azureGelKing,
+                    .pondFrogKing]
         }
     }
 }

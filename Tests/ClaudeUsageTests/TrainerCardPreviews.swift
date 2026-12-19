@@ -68,6 +68,23 @@ final class TrainerCardPreviews: SandboxedTestCase {
         }
     }
 
+    func testRenderCompletedCollectionDensity() throws {
+        let badges = BadgeCategory.allCases.map { TrainerCardView.BadgeRow(category: $0, cleared: true, available: true) }
+        let collections = PetCollection.allCases.map { ($0, true) }
+        let seed = PreviewDemoState.trainerStats
+        let badgeCount = BadgeCategory.allCases.count * BadgeTier.allCases.count + TypeGymLeague.badgeCount
+        let completedStats = TrainerStats(totalSeconds: seed.totalSeconds, coinsTotalEarned: seed.coinsTotalEarned,
+                                          totalPulls: seed.totalPulls, badgesCleared: badgeCount, badgesTotal: badgeCount,
+                                          collectionsComplete: collections.count, collectionsTotal: collections.count)
+        for width: CGFloat in [440, 460, 480] {
+            let v = TrainerCardView(card: card(), trainerID: "04217", trainerName: "도감 마스터",
+                                    stats: completedStats, badges: badges, collections: collections,
+                                    leagueTypes: BattleType.allCases, width: width)
+            try PreviewRenderer.render(v, section: "트레이너 카드", title: "2-전체-컬렉션-\(Int(width))",
+                                       note: "전체 31개 수집 훈장 및 100개 도장 뱃지 요약이 카드 안에 들어가는지 확인.", width: width)
+        }
+    }
+
     /// 배경 전종(테마 4 + 컬렉션 19). 컬렉션 배경은 `accentColor`를 그대로 쓰는데 밝은 색이
     /// 섞여 있어, 흰 텍스트나 뱃지가 묻히는 조합이 나오는지 전부 훑는다.
     func testRenderAllBackgrounds() throws {

@@ -225,8 +225,20 @@ enum SkillCatalog {
         // mascot 컬렉션
         .happyPath:        ("happy_path", "해피 패스", .beast),
         .helloWorld:       ("hello_world", "Hello, World!", .arcane),
+        .wildThreads: ("thread_dispatch", "스레드 디스패치", .warrior),
+        .reviewGuard: ("review_gate", "리뷰 게이트", .arcane),
+        .edgeNodes: ("edge_failover", "엣지 페일오버", .mascot),
+        .forestRuntime: ("runtime_binding", "런타임 바인딩", .beast),
+        .redTeam: ("red_team_probe", "레드팀 프로브", .machine),
+        .buildGuild: ("guild_support", "길드 지원", .chaos),
+        .packetSafari: ("packet_route", "패킷 경로 탐색", .machine),
+        .stealthOps: ("stealth_commit", "은밀 커밋", .beast),
+        .serviceDroids: ("service_reroute", "서비스 재라우팅", .mascot),
+        .spellCache: ("spell_cache_bind", "주문 캐시 바인딩", .beast),
+        .faultDomain: ("fault_isolation_probe", "장애 영역 프로브", .arcane),
+        .comfortQueue: ("comfort_checkpoint", "휴식 체크포인트", .machine),
     ]
-    /// collectionShared 부수효과 — 19종 전량 배정(E3 콘텐츠 패스). 밈 정합 우선, 디버프 25~30%
+    /// collectionShared 부수효과 — 31종 전량 배정(E3 콘텐츠 패스). 밈 정합 우선, 디버프 25~30%
     /// (control 계열은 강력해서 20%) / 버프는 확정 자부여(draw 없음). 서버 COLLECTION_SHARED_RIDER 1:1.
     /// 수치는 밸런스 튜닝 대상(effects 완료 후 승률표 실측).
     static let collectionSharedRiderTable: [PetCollection: SkillRider] = [
@@ -251,9 +263,21 @@ enum SkillCatalog {
         .wontfix:          SkillRider(effectId: "hot_reload", chance: 1.0, selfTarget: true),      // 이슈 닫기 = 디버프 털기
         .happyPath:        SkillRider(effectId: "autoscaling", chance: 1.0, selfTarget: true),     // 낙관 회복
         .helloWorld:       SkillRider(effectId: "caching", chance: 1.0, selfTarget: true),         // 가볍고 빠르다
+        .wildThreads: SkillRider(effectId: "caching", chance: 1.0, selfTarget: true),
+        .reviewGuard: SkillRider(effectId: "tech_debt", chance: 0.3, selfTarget: false),
+        .edgeNodes: SkillRider(effectId: "optimization", chance: 1.0, selfTarget: true),
+        .forestRuntime: SkillRider(effectId: "legacy", chance: 0.3, selfTarget: false),
+        .redTeam: SkillRider(effectId: "tech_debt", chance: 0.3, selfTarget: false),
+        .buildGuild: SkillRider(effectId: "autoscaling", chance: 1.0, selfTarget: true),
+        .packetSafari: SkillRider(effectId: "legacy", chance: 0.3, selfTarget: false),
+        .stealthOps: SkillRider(effectId: "caching", chance: 1.0, selfTarget: true),
+        .serviceDroids: SkillRider(effectId: "caching", chance: 1.0, selfTarget: true),
+        .spellCache: SkillRider(effectId: "deadlock", chance: 0.25, selfTarget: false),
+        .faultDomain: SkillRider(effectId: "rate_limited", chance: 0.2, selfTarget: false),
+        .comfortQueue: SkillRider(effectId: "autoscaling", chance: 1.0, selfTarget: true),
     ]
     static func collectionShared(for collection: PetCollection) -> Skill {
-        let e = collectionSharedTable[collection]!   // 19컬렉션 전부 정의 — 강제 언랩 안전.
+        let e = collectionSharedTable[collection]!   // 31컬렉션 전부 정의 — 강제 언랩 안전.
         return Skill(id: e.id, name: e.name, type: e.type, power: collectionSharedPower, tier: .collectionShared,
                      rider: collectionSharedRiderTable[collection])
     }
@@ -302,6 +326,56 @@ enum SkillCatalog {
         .monk:          ("zen_mode", "젠 모드"),
         .archer:        ("remote_exec", "원격 실행"),
         .pawn:          ("merge_conflict", "머지 컨플릭트"),
+        // 신규 Epic+
+        .direWolf: ("pack_scheduler", "무리 스케줄러"),
+        .elvenSentinel: ("green_gate", "녹색 게이트"),
+        .goldGuardian: ("armored_fallback", "장갑 페일오버"),
+        .forestEnt: ("root_traversal", "루트 순회"),
+        .forestFairy: ("tiny_encouragement", "작은 응원"),
+        .gnollOverseer: ("queue_overrun", "큐 오버런"),
+        .stoneGolem: ("stone_circuit", "석판 회로"),
+        .highElfPrincess: ("spell_schema", "주문 스키마"),
+        .highElfKing: ("root_authority", "루트 권한"),
+        .giantSpore: ("spore_replication", "포자 복제"),
+        .forestTroll: ("troll_rebase", "트롤 리베이스"),
+        .royalBishop: ("trusted_certificate", "신뢰 인증서"),
+        .royalEliteKnight: ("review_verdict", "리뷰 판결"),
+        .royalKing: ("release_edict", "릴리스 칙령"),
+        .mountainKing: ("high_availability", "고산 가용성"),
+        .royalPrincess: ("welcome_commit", "환영 커밋"),
+        .royalQueen: ("royal_capacity", "왕실 용량 계획"),
+        .gothicHunter: ("nightly_audit", "야간 감사"),
+        .hellHound: ("hound_tracer", "지옥 추적기"),
+        .nightmareSteed: ("blue_flame_ride", "푸른 불꽃 질주"),
+        .infernoSkull: ("incinerate_context", "컨텍스트 소각"),
+        .gothicWraith: ("phantom_thread", "유령 스레드"),
+        .hellBeast: ("thermal_break", "열폭주"),
+        .gothicDemon: ("abyssal_breach", "심연 침투"),
+        .lynxVanguard: ("signal_shot", "신호 사격"),
+        .lynxCipher: ("cipher_cannon", "암호 포격"),
+        .turretWalker: ("turret_watch", "포탑 감시"),
+        .shieldDisk: ("disk_shield", "디스크 보호막"),
+        // 신규 Epic+
+        .savannaLion: ("lion_loadtest", "사바나 부하 시험"),
+        .giantTanuki: ("tanuki_swipe", "너구리 스와이프"),
+        .azureNinja: ("silent_pipeline", "무음 파이프라인"),
+        .indigoSamurai: ("atomic_slash", "원자적 베기"),
+        .grayMech: ("gray_watchdog", "회색 워치독"),
+        .goldenAutomaton: ("gold_replica", "황금 레플리카"),
+        .rocketDroid: ("boost_executor", "가속 실행기"),
+        .treadDroid: ("tread_shield", "궤도 보호막"),
+        .labMechaTitan: ("titan_overdrive", "타이탄 오버드라이브"),
+        .cyberPrisoner: ("cyber_unlock", "사이버 잠금 해제"),
+        .jadeDrake: ("dragon_spellbook", "용의 주문책"),
+        .bambooOracle: ("oracle_context", "신탁 컨텍스트"),
+        .stormTengu: ("tengu_firestorm", "텐구 불꽃폭풍"),
+        .scarletCyclops: ("single_point_failure", "단일 장애점"),
+        .skeletalFiend: ("dangling_handle", "댕글링 핸들"),
+        .demonOrb: ("kernel_fault", "커널 결함"),
+        .emeraldSquid: ("tentacle_deadlock", "촉수 데드락"),
+        .pondKappa: ("pond_checkpoint", "연못 체크포인트"),
+        .azureGelKing: ("gel_recovery", "젤 복구"),
+        .pondFrogKing: ("frog_team_heal", "연못 왕의 회복"),
     ]
     /// Epic+ 고유기(자기타입 시그니처). 저레어는 nil. 서버 pvp_policy.uniqueSkill 1:1.
     /// rider는 자기 타입의 typeShared rider를 **상속** — 선택 AI가 같은 타입 고파워 unique로 typeShared를

@@ -218,6 +218,7 @@ private struct ContributorCardView: View {
                     stats: profile.stats,
                     badges: profile.badgeRowsForRender(),
                     collections: profile.collectionRowsForRender(),
+                    leagueTypes: profile.leagueTypesForRender,
                     showWatermark: false,
                     width: 440,
                     medals: entry.medals,

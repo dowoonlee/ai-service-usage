@@ -94,6 +94,60 @@ enum Mythic {
             aura: .earthenGold,
             taunts: ["일하는 사람 건들지 마쇼.", "삽 맛 볼래?", "바쁘니까 저리 비켜요."],
             stressQuotes: ["야근 각이다, 가자!", "이 정도 노가다쯤이야!", "손이 열 개라도 모자라!"]),
+        .hellHound: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Leap", cell: (48, 43))],
+            moveQuotes: [.special1: ["장애 흔적을 뛰어넘는다!", "추적 경로에 장애물은 없다.", "고장난 노드를 물어오겠다!"]],
+            aura: .volcanicFire,
+            taunts: ["그 흔적을 기억했다.", "사냥은 이미 시작됐다."],
+            stressQuotes: ["열이 오를수록 더 빨라진다!", "타임아웃 전에 붙잡겠다!"]),
+        .infernoSkull: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Ignite", cell: (89, 99))],
+            moveQuotes: [.special1: ["컨텍스트를 정화한다!", "묵은 캐시여, 불타라!", "불꽃에 남을 건 핵심뿐이다."]],
+            aura: .volcanicFire,
+            taunts: ["불꽃 가까이 오지 마라.", "오래된 로그가 보이는군."],
+            stressQuotes: ["토큰의 불꽃이 커진다!", "메모리 한계가 타오른다!"]),
+        .gothicDemon: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Breath", cell: (221, 170))],
+            moveQuotes: [.special1: ["심연의 예외를 풀어놓겠다!", "격리 경계를 시험하라!", "장애의 청염을 받아라!"]],
+            aura: .stormLightning,
+            taunts: ["어둠의 경계를 넘겠는가.", "날개 아래에서 떨지 마라."],
+            stressQuotes: ["폭주에도 날개는 접지 않는다!", "시스템 경계가 흔들린다."]),
+        .lynxCipher: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Shoot", cell: (28, 18))],
+            moveQuotes: [.special1: ["암호 포격 준비 완료!", "무결성 위반 패킷 차단!", "인증 신호, 정조준!"]],
+            aura: .emeraldWind,
+            taunts: ["미인가 접근 감지.", "보안 경계 유지 중."],
+            stressQuotes: ["열 제어 회로를 전환한다.", "고부하 방어 프로토콜 작동!"]),
+        .giantTanuki: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Swipe", cell: (55, 53))],
+            moveQuotes: [.special1: ["정체된 큐를 가로질러 베겠다!", "데드락의 매듭을 끊는다!", "너구리 스와이프, 경로 개방!"]],
+            aura: .earthenGold,
+            taunts: ["꼬리의 힘을 우습게 보지 마라.", "이 작업 영역은 내가 지킨다."],
+            stressQuotes: ["요청이 밀려도 내 발톱은 멈추지 않아!", "부하를 한 번에 정리한다!"]),
+        .labMechaTitan: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Overdrive", cell: (75, 61))],
+            moveQuotes: [.special1: ["타이탄 오버드라이브, 전면 방어!", "대형 장애 대응 프로토콜 실시!", "중앙 회로 최대 출력!"]],
+            aura: .stormLightning,
+            taunts: ["접근 제한 구역이다.", "장갑의 내구도를 시험하겠나."],
+            stressQuotes: ["출력이 임계점에 도달했다!", "모든 방어 셀을 활성화한다!"]),
+        .stormTengu: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Firestorm", cell: (75, 81))],
+            moveQuotes: [.special1: ["텐구의 불꽃폭풍을 받아라!", "캐시의 불씨가 날개를 타고 퍼진다!", "급류 컨텍스트를 정화한다!"]],
+            aura: .volcanicFire,
+            taunts: ["기류의 방향을 읽어보시지.", "내 날개 아래로 가까이 오지 마라."],
+            stressQuotes: ["바람이 세질수록 마력이 오른다!", "토큰 폭풍을 통제하겠다!"]),
+        .emeraldSquid: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Whirl", cell: (60, 60))],
+            moveQuotes: [.special1: ["촉수 전체, 리소스 선점!", "여덟 경로에 동시에 잠금을 건다!", "심해의 회전 공격!"]],
+            aura: .emeraldWind,
+            taunts: ["촉수가 닿는 거리인지 생각하라.", "눈 하나만 감겨도 나머지가 보고 있다."],
+            stressQuotes: ["경합이 심해진다, 잠금을 유지하라!", "과부하에도 촉수는 풀리지 않는다!"]),
+        .pondFrogKing: MythicSpec(
+            specials: [.special1: SpecialMove(suffix: "Croak", cell: (40, 28))],
+            moveQuotes: [.special1: ["왕의 개굴 소리로 팀을 회복시킨다!", "연못 전체에 휴식 신호를!", "따뜻한 기운을 나누겠다!"]],
+            aura: .holyLight,
+            taunts: ["연못의 평화를 지켜주게.", "개굴, 잠깐 숨을 고르시지."],
+            stressQuotes: ["팀의 체력부터 챙겨라!", "힘들어도 함께 회복할 수 있다!"]),
     ]
 
     static func spec(for kind: PetKind) -> MythicSpec? { specs[kind] }

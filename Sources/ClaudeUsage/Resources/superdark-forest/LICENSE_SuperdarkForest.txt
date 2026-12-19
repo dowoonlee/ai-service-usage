@@ -1,0 +1,4 @@
+Superdark, inspired by 0x72
+Source: https://superdark.itch.io/enchanted-forest-characters
+Author permits free and commercial use, modification and unrestricted use. Attribution appreciated. Source: Enchanted Forest - Individual Frames.zip.
+Adaptation: original animation frames combined into transparent horizontal sprite strips, union-cropped.

@@ -581,6 +581,7 @@ private struct LeaderboardRowView: View {
                 stats: profile.stats,
                 badges: profile.badgeRowsForRender(),
                 collections: profile.collectionRowsForRender(),
+                    leagueTypes: profile.leagueTypesForRender,
                 showWatermark: false,
                 // 내 행만 길드기를 채운다 — 남의 행은 그 사람 길드 로고를 알 수 없다(기본 깃발).
                 guildFlag: isMe ? GuildLogo.myFlagImage : nil,

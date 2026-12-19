@@ -1,0 +1,4 @@
+aimen23b, distributed by Foozle
+Source: https://foozlecc.itch.io/sci-fi-lab-mecha-boss
+CC0 1.0 Universal. Foozle_2DC0008_Sci_Fi_Lab_Mecha_Boss_Plus_Drone.zip.
+Adaptation: selected side-facing frames, extracted transparent horizontal strips, aligned and union-cropped.

@@ -48,6 +48,24 @@ enum ArenaDemo {
         row(.fox, enh: 15, pu: 8, label: "풀강+숙련 만렙")
         row(.warrior, enh: 0, pu: 0, label: "무강 Mythic")
         row(.scrapBot, enh: 10, pu: 4, label: "+10 Machine(탱커)")
+        // 신규 펫의 기본/최대 성장 스탯을 서버 계산과 전량 비교하기 위한 골든.
+        let expansion = PetKind.allCases.filter { PetCollection.expansionCollections.contains($0.collection) }
+            .sorted { $0.rawValue < $1.rawValue }
+        func numbers(_ stats: BattleStats) -> String {
+            "\(stats.hp)/\(stats.atk)/\(stats.def)/\(stats.spd)"
+        }
+        func printStats(_ tag: String, kinds: [PetKind]) {
+            let parts = kinds.map { kind in
+                let base = PetBattleStats.compute(kind: kind, variant: 0, enhanceLevel: 0, progressUnits: 0)
+                let maxed = PetBattleStats.compute(kind: kind, variant: 4, enhanceLevel: 15, progressUnits: 8)
+                return "\(kind.rawValue)=\(numbers(base)),\(numbers(maxed))"
+            }
+            print("  \(tag) \(parts.joined(separator: " "))")
+        }
+        printStats("PARITYEXPANSIONSTATS", kinds: expansion)
+        let secondExpansion = PetKind.allCases.filter { PetCollection.secondExpansionCollections.contains($0.collection) }
+            .sorted { $0.rawValue < $1.rawValue }
+        printStats("PARITYSECONDEXPANSIONSTATS", kinds: secondExpansion)
     }
 
     // MARK: 타입 상성
@@ -222,7 +240,7 @@ enum ArenaDemo {
             let u = SkillCatalog.unique(for: k)!   // uniqueTable 키라 non-nil
             parts.append("\(k.rawValue):u=\(u.id)/\(u.type.rawValue)/\(Int(u.power))")
         }
-        print("\n[ 스킬 카탈로그 파리티 ]  (ultimate6 · collectionShared19 · unique\(SkillCatalog.uniqueTable.count))")
+        print("\n[ 스킬 카탈로그 파리티 ]  (ultimate6 · collectionShared\(PetCollection.allCases.count) · unique\(SkillCatalog.uniqueTable.count))")
         print("  PARITYSKILLCAT \(parts.joined(separator: " "))")
         baseSkillSection()
         effectCatalogSection()
@@ -264,7 +282,7 @@ enum ArenaDemo {
             parts.append("rider.\(t.rawValue)=\(r.effectId)/\(r.chance)/\(r.selfTarget ? "self" : "enemy")")
         }
         for c in PetCollection.allCases.sorted(by: { $0.rawValue < $1.rawValue }) {
-            let r = SkillCatalog.collectionSharedRiderTable[c]!   // E3: 19종 전량 배정
+            let r = SkillCatalog.collectionSharedRiderTable[c]!   // 컬렉션 전량 배정
             parts.append("csr.\(c.rawValue)=\(r.effectId)/\(r.chance)/\(r.selfTarget ? "self" : "enemy")")
         }
         for (id, fx) in SkillCatalog.ultimateEffectTable.sorted(by: { $0.key < $1.key }) {

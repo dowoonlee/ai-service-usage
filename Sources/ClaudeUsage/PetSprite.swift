@@ -136,6 +136,38 @@ enum PetKind: String, CaseIterable, Identifiable, Codable {
     case cat1, cat2, cat3, cat4, cat5, cat6
     case akita, goldenRetriever, greatDane, saintBernard, schnauzer, husky
 
+    // 신규 펫 — 숲, 왕국, 고딕, 산업 로봇
+    case forestBear, direWolf, centaurScout, centaurCourier
+    case forestBandit, woodElfScout, woodElfGuard, elvenSentinel
+    case goldGuardian, forestEnt, forestFairy, forestCleric
+    case gnollBrute, gnollOverseer, gnollScout, gnollShaman
+    case stoneGolem, highElfPrincess, highElfKing, giantSpore
+    case tinySpore, forestRanger, forestTroll, hermitWizard
+    case royalAlchemist, royalArcher, royalBishop, villageSmith
+    case villageButcher, royalEliteKnight, royalExecutioner, royalHeavyKnight
+    case townHerald, royalKing, royalGuard, apprenticeMage
+    case arcaneMerchant, desertMerchant, mountainKing, villageNun
+    case royalPrincess, royalQueen, royalThief, villageNeighbor
+    case gothicHunter, hellHound, nightmareSteed, infernoSkull
+    case gothicWraith, hellBeast, gothicDemon, lynxVanguard
+    case lynxCipher, turretWalker, visorWalker, probeSpider
+    case shieldDisk, signalDrone
+
+    // 2차 확장 펫 — 닌자 어드벤처, 실험실 로봇
+    case savannaLion, savannaHyena, relayHorse, azureParrot
+    case branchMonkey, tunnelMole, giantTanuki, azureNinja
+    case bombNinja, indigoSamurai, whiteInspector, crimsonFighter
+    case maskedTanuki, stealthMech, limeMech, grayMech
+    case goldenAutomaton, orbitDroid, rocketDroid, treadDroid
+    case labMechaTitan, sparkMineDrone, cyberPrisoner, bambooSprite
+    case frostFlame, jadeLantern, cloudWisp, jadeDrake
+    case lionShaman, bambooOracle, stormTengu, crimsonBeast
+    case floatingEyelet, scarletCyclops, azureReptile, redWebSpider
+    case skeletalFiend, demonOrb, emeraldSquid, snackHamster
+    case pastureCow, sturdyDonkey, cyclopsCat, peachAxolotl
+    case ceruleanButterfly, rubyHeart, pondKappa, shellMollusc
+    case azureGelKing, pondFrogKing
+
     var id: String { rawValue }
 
     var def: PetDefinition {
@@ -1176,6 +1208,546 @@ enum PetKind: String, CaseIterable, Identifiable, Codable {
                                  cellSize: (34, 26), defaultFacingLeft: false,
                                  walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
                                  defaultTheme: .snowMountain)
+        case .forestBear:
+            return PetDefinition(prefix: "ForestBear", displayName: "숲의 큰곰",
+                                 cellSize: (31, 23), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .direWolf:
+            return PetDefinition(prefix: "DireWolf", displayName: "다이어울프",
+                                 cellSize: (30, 19), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .centaurScout:
+            return PetDefinition(prefix: "CentaurScout", displayName: "켄타우로스 정찰자",
+                                 cellSize: (26, 23), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .centaurCourier:
+            return PetDefinition(prefix: "CentaurCourier", displayName: "켄타우로스 전령",
+                                 cellSize: (24, 23), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .forestBandit:
+            return PetDefinition(prefix: "ForestBandit", displayName: "숲의 쌍검 도적",
+                                 cellSize: (22, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .woodElfScout:
+            return PetDefinition(prefix: "WoodElfScout", displayName: "숲 엘프 정찰병",
+                                 cellSize: (17, 17), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .woodElfGuard:
+            return PetDefinition(prefix: "WoodElfGuard", displayName: "숲 엘프 경비병",
+                                 cellSize: (16, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .elvenSentinel:
+            return PetDefinition(prefix: "ElvenSentinel", displayName: "엘프 파수기사",
+                                 cellSize: (14, 22), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .goldGuardian:
+            return PetDefinition(prefix: "GoldGuardian", displayName: "황금 숲수호자",
+                                 cellSize: (28, 32), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .forestEnt:
+            return PetDefinition(prefix: "ForestEnt", displayName: "나무 정령",
+                                 cellSize: (23, 31), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .forestFairy:
+            return PetDefinition(prefix: "ForestFairy", displayName: "숲의 날개요정",
+                                 cellSize: (22, 17), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sakura)
+        case .forestCleric:
+            return PetDefinition(prefix: "ForestCleric", displayName: "여행 사제",
+                                 cellSize: (14, 18), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .gnollBrute:
+            return PetDefinition(prefix: "GnollBrute", displayName: "놀 투사",
+                                 cellSize: (16, 21), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .gnollOverseer:
+            return PetDefinition(prefix: "GnollOverseer", displayName: "놀 감독관",
+                                 cellSize: (25, 30), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .gnollScout:
+            return PetDefinition(prefix: "GnollScout", displayName: "놀 척후병",
+                                 cellSize: (16, 21), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .gnollShaman:
+            return PetDefinition(prefix: "GnollShaman", displayName: "놀 주술사",
+                                 cellSize: (16, 21), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .toxic)
+        case .stoneGolem:
+            return PetDefinition(prefix: "StoneGolem", displayName: "돌 골렘",
+                                 cellSize: (48, 38), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .highElfPrincess:
+            return PetDefinition(prefix: "HighElfPrincess", displayName: "하이엘프 공녀",
+                                 cellSize: (18, 17), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sakura)
+        case .highElfKing:
+            return PetDefinition(prefix: "HighElfKing", displayName: "하이엘프 왕",
+                                 cellSize: (15, 23), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .aurora)
+        case .giantSpore:
+            return PetDefinition(prefix: "GiantSpore", displayName: "거대 포자버섯",
+                                 cellSize: (22, 29), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .toxic)
+        case .tinySpore:
+            return PetDefinition(prefix: "TinySpore", displayName: "꼬마 포자버섯",
+                                 cellSize: (15, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .forestRanger:
+            return PetDefinition(prefix: "ForestRanger", displayName: "숲 레인저",
+                                 cellSize: (22, 25), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .forestTroll:
+            return PetDefinition(prefix: "ForestTroll", displayName: "숲 트롤",
+                                 cellSize: (31, 32), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .hermitWizard:
+            return PetDefinition(prefix: "HermitWizard", displayName: "은둔 마법사",
+                                 cellSize: (20, 26), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .royalAlchemist:
+            return PetDefinition(prefix: "RoyalAlchemist", displayName: "왕실 연금술사",
+                                 cellSize: (13, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .toxic)
+        case .royalArcher:
+            return PetDefinition(prefix: "RoyalArcher", displayName: "왕실 궁수",
+                                 cellSize: (16, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .royalBishop:
+            return PetDefinition(prefix: "RoyalBishop", displayName: "왕실 주교",
+                                 cellSize: (16, 27), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .aurora)
+        case .villageSmith:
+            return PetDefinition(prefix: "VillageSmith", displayName: "마을 대장장이",
+                                 cellSize: (16, 23), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .villageButcher:
+            return PetDefinition(prefix: "VillageButcher", displayName: "마을 정육점장",
+                                 cellSize: (15, 21), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .royalEliteKnight:
+            return PetDefinition(prefix: "RoyalEliteKnight", displayName: "왕실 정예기사",
+                                 cellSize: (14, 22), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .royalExecutioner:
+            return PetDefinition(prefix: "RoyalExecutioner", displayName: "왕실 처형인",
+                                 cellSize: (22, 31), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .royalHeavyKnight:
+            return PetDefinition(prefix: "RoyalHeavyKnight", displayName: "왕실 중갑기사",
+                                 cellSize: (16, 21), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .townHerald:
+            return PetDefinition(prefix: "TownHerald", displayName: "마을 전령관",
+                                 cellSize: (15, 21), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .royalKing:
+            return PetDefinition(prefix: "RoyalKing", displayName: "붉은 왕",
+                                 cellSize: (15, 23), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .royalGuard:
+            return PetDefinition(prefix: "RoyalGuard", displayName: "왕실 근위병",
+                                 cellSize: (14, 19), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .apprenticeMage:
+            return PetDefinition(prefix: "ApprenticeMage", displayName: "견습 마법사",
+                                 cellSize: (16, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .arcaneMerchant:
+            return PetDefinition(prefix: "ArcaneMerchant", displayName: "마법상점 주인",
+                                 cellSize: (14, 17), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .aurora)
+        case .desertMerchant:
+            return PetDefinition(prefix: "DesertMerchant", displayName: "사막 상인",
+                                 cellSize: (13, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .desert)
+        case .mountainKing:
+            return PetDefinition(prefix: "MountainKing", displayName: "산악 왕",
+                                 cellSize: (16, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .snowMountain)
+        case .villageNun:
+            return PetDefinition(prefix: "VillageNun", displayName: "마을 수녀",
+                                 cellSize: (15, 17), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .royalPrincess:
+            return PetDefinition(prefix: "RoyalPrincess", displayName: "왕실 공주",
+                                 cellSize: (17, 26), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sakura)
+        case .royalQueen:
+            return PetDefinition(prefix: "RoyalQueen", displayName: "왕실 여왕",
+                                 cellSize: (18, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sakura)
+        case .royalThief:
+            return PetDefinition(prefix: "RoyalThief", displayName: "마을 잠입자",
+                                 cellSize: (13, 19), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .villageNeighbor:
+            return PetDefinition(prefix: "VillageNeighbor", displayName: "마을 이웃",
+                                 cellSize: (16, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .gothicHunter:
+            return PetDefinition(prefix: "GothicHunter", displayName: "고딕 사냥꾼",
+                                 cellSize: (49, 43), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .hellHound:
+            return PetDefinition(prefix: "HellHound", displayName: "지옥 사냥개",
+                                 cellSize: (48, 29), defaultFacingLeft: true,
+                                 walkSuffix: "Walk", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .nightmareSteed:
+            return PetDefinition(prefix: "NightmareSteed", displayName: "악몽의 군마",
+                                 cellSize: (119, 90), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .infernoSkull:
+            return PetDefinition(prefix: "InfernoSkull", displayName: "불꽃 해골",
+                                 cellSize: (41, 56), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .gothicWraith:
+            return PetDefinition(prefix: "GothicWraith", displayName: "어둠의 망령",
+                                 cellSize: (28, 47), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .hellBeast:
+            return PetDefinition(prefix: "HellBeast", displayName: "지옥 야수",
+                                 cellSize: (49, 65), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .gothicDemon:
+            return PetDefinition(prefix: "GothicDemon", displayName: "심연의 비행악마",
+                                 cellSize: (157, 125), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .lynxVanguard:
+            return PetDefinition(prefix: "LynxVanguard", displayName: "링스 선봉 로봇",
+                                 cellSize: (21, 18), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .lynxCipher:
+            return PetDefinition(prefix: "LynxCipher", displayName: "링스 암호 로봇",
+                                 cellSize: (21, 20), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .turretWalker:
+            return PetDefinition(prefix: "TurretWalker", displayName: "포탑 워커",
+                                 cellSize: (13, 14), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .visorWalker:
+            return PetDefinition(prefix: "VisorWalker", displayName: "바이저 워커",
+                                 cellSize: (13, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .probeSpider:
+            return PetDefinition(prefix: "ProbeSpider", displayName: "프로브 스파이더",
+                                 cellSize: (12, 14), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .shieldDisk:
+            return PetDefinition(prefix: "ShieldDisk", displayName: "실드 디스크",
+                                 cellSize: (14, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .signalDrone:
+            return PetDefinition(prefix: "SignalDrone", displayName: "신호 드론",
+                                 cellSize: (9, 12), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .savannaLion:
+            return PetDefinition(prefix: "SavannaLion", displayName: "사바나 사자",
+                                 cellSize: (30, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .savannaHyena:
+            return PetDefinition(prefix: "SavannaHyena", displayName: "사바나 하이에나",
+                                 cellSize: (14, 13), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .relayHorse:
+            return PetDefinition(prefix: "RelayHorse", displayName: "릴레이 말",
+                                 cellSize: (23, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .azureParrot:
+            return PetDefinition(prefix: "AzureParrot", displayName: "파란 앵무새",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .branchMonkey:
+            return PetDefinition(prefix: "BranchMonkey", displayName: "가지 원숭이",
+                                 cellSize: (16, 13), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .tunnelMole:
+            return PetDefinition(prefix: "TunnelMole", displayName: "터널 두더지",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .giantTanuki:
+            return PetDefinition(prefix: "GiantTanuki", displayName: "거대 너구리",
+                                 cellSize: (55, 53), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .azureNinja:
+            return PetDefinition(prefix: "AzureNinja", displayName: "청색 닌자",
+                                 cellSize: (19, 17), defaultFacingLeft: false,
+                                 walkSuffix: "Walk", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .bombNinja:
+            return PetDefinition(prefix: "BombNinja", displayName: "폭탄 닌자",
+                                 cellSize: (14, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .indigoSamurai:
+            return PetDefinition(prefix: "IndigoSamurai", displayName: "남색 사무라이",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .whiteInspector:
+            return PetDefinition(prefix: "WhiteInspector", displayName: "흰모자 감찰관",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .crimsonFighter:
+            return PetDefinition(prefix: "CrimsonFighter", displayName: "진홍 격투가",
+                                 cellSize: (14, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .maskedTanuki:
+            return PetDefinition(prefix: "MaskedTanuki", displayName: "가면 너구리 닌자",
+                                 cellSize: (16, 13), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .stealthMech:
+            return PetDefinition(prefix: "StealthMech", displayName: "은폐 로봇",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .limeMech:
+            return PetDefinition(prefix: "LimeMech", displayName: "녹색 센서 로봇",
+                                 cellSize: (14, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .grayMech:
+            return PetDefinition(prefix: "GrayMech", displayName: "회색 바이저 로봇",
+                                 cellSize: (14, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .goldenAutomaton:
+            return PetDefinition(prefix: "GoldenAutomaton", displayName: "황금 자동석상",
+                                 cellSize: (14, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .desert)
+        case .orbitDroid:
+            return PetDefinition(prefix: "OrbitDroid", displayName: "궤도 감시 드로이드",
+                                 cellSize: (31, 30), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .rocketDroid:
+            return PetDefinition(prefix: "RocketDroid", displayName: "로켓 추진 드로이드",
+                                 cellSize: (34, 22), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .treadDroid:
+            return PetDefinition(prefix: "TreadDroid", displayName: "궤도 장갑 드로이드",
+                                 cellSize: (32, 19), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .labMechaTitan:
+            return PetDefinition(prefix: "LabMechaTitan", displayName: "실험실 메카 타이탄",
+                                 cellSize: (79, 61), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .sparkMineDrone:
+            return PetDefinition(prefix: "SparkMineDrone", displayName: "스파크 지뢰 드론",
+                                 cellSize: (26, 19), defaultFacingLeft: true,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .cyberPrisoner:
+            return PetDefinition(prefix: "CyberPrisoner", displayName: "사이버 탈출자",
+                                 cellSize: (27, 32), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .bambooSprite:
+            return PetDefinition(prefix: "BambooSprite", displayName: "대나무 도깨비",
+                                 cellSize: (16, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .frostFlame:
+            return PetDefinition(prefix: "FrostFlame", displayName: "서리 불꽃",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .snowMountain)
+        case .jadeLantern:
+            return PetDefinition(prefix: "JadeLantern", displayName: "옥빛 등롱",
+                                 cellSize: (15, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .aurora)
+        case .cloudWisp:
+            return PetDefinition(prefix: "CloudWisp", displayName: "구름 도깨비불",
+                                 cellSize: (12, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .jadeDrake:
+            return PetDefinition(prefix: "JadeDrake", displayName: "옥빛 작은 용",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .lionShaman:
+            return PetDefinition(prefix: "LionShaman", displayName: "사자 가면 주술사",
+                                 cellSize: (15, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .bambooOracle:
+            return PetDefinition(prefix: "BambooOracle", displayName: "대나무 신탁",
+                                 cellSize: (52, 58), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .stormTengu:
+            return PetDefinition(prefix: "StormTengu", displayName: "폭풍 텐구",
+                                 cellSize: (55, 42), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .storm)
+        case .crimsonBeast:
+            return PetDefinition(prefix: "CrimsonBeast", displayName: "진홍 짐승",
+                                 cellSize: (16, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .floatingEyelet:
+            return PetDefinition(prefix: "FloatingEyelet", displayName: "떠다니는 세로눈",
+                                 cellSize: (9, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .scarletCyclops:
+            return PetDefinition(prefix: "ScarletCyclops", displayName: "진홍 외눈괴물",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .azureReptile:
+            return PetDefinition(prefix: "AzureReptile", displayName: "푸른 파충괴물",
+                                 cellSize: (15, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .redWebSpider:
+            return PetDefinition(prefix: "RedWebSpider", displayName: "붉은 거미",
+                                 cellSize: (16, 14), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .toxic)
+        case .skeletalFiend:
+            return PetDefinition(prefix: "SkeletalFiend", displayName: "해골 악귀",
+                                 cellSize: (14, 14), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .wilderness)
+        case .demonOrb:
+            return PetDefinition(prefix: "DemonOrb", displayName: "외눈 악마 구체",
+                                 cellSize: (39, 36), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .volcano)
+        case .emeraldSquid:
+            return PetDefinition(prefix: "EmeraldSquid", displayName: "에메랄드 대왕오징어",
+                                 cellSize: (60, 59), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .snackHamster:
+            return PetDefinition(prefix: "SnackHamster", displayName: "간식 햄스터",
+                                 cellSize: (15, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .pastureCow:
+            return PetDefinition(prefix: "PastureCow", displayName: "목장 얼룩소",
+                                 cellSize: (24, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
+        case .sturdyDonkey:
+            return PetDefinition(prefix: "SturdyDonkey", displayName: "든든한 당나귀",
+                                 cellSize: (23, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .field)
+        case .cyclopsCat:
+            return PetDefinition(prefix: "CyclopsCat", displayName: "외눈 고양이",
+                                 cellSize: (14, 12), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .space)
+        case .peachAxolotl:
+            return PetDefinition(prefix: "PeachAxolotl", displayName: "복숭아 우파루파",
+                                 cellSize: (16, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .ceruleanButterfly:
+            return PetDefinition(prefix: "CeruleanButterfly", displayName: "청색 나비",
+                                 cellSize: (14, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sakura)
+        case .rubyHeart:
+            return PetDefinition(prefix: "RubyHeart", displayName: "루비 하트 정령",
+                                 cellSize: (13, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sakura)
+        case .pondKappa:
+            return PetDefinition(prefix: "PondKappa", displayName: "연못 캇파",
+                                 cellSize: (16, 16), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .shellMollusc:
+            return PetDefinition(prefix: "ShellMollusc", displayName: "단단한 조개정령",
+                                 cellSize: (16, 15), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .azureGelKing:
+            return PetDefinition(prefix: "AzureGelKing", displayName: "푸른 젤 왕",
+                                 cellSize: (59, 45), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .sea)
+        case .pondFrogKing:
+            return PetDefinition(prefix: "PondFrogKing", displayName: "연못 개구리 왕",
+                                 cellSize: (38, 34), defaultFacingLeft: false,
+                                 walkSuffix: "Run", runSuffix: "Run", idleSuffix: "Idle",
+                                 defaultTheme: .grassland)
         }
     }
 
@@ -1366,7 +1938,7 @@ enum PetSprite {
     // MARK: - 머리 앵커 (시즌 headwear)
 
     /// 프레임 안에서 "머리"의 위치 — 셀 기준 정규화(0...1). `x`는 머리 x 중심, `top`은 가장 위 불투명 행.
-    /// 195종의 cellSize·여백이 전부 달라 셀 상단 고정은 작은 펫에서 모자가 공중에 뜬다 — 알파를 직접 스캔한다.
+    /// 303종의 cellSize·여백이 전부 달라 셀 상단 고정은 작은 펫에서 모자가 공중에 뜬다 — 알파를 직접 스캔한다.
     struct HeadAnchor: Equatable {
         let x: CGFloat
         let top: CGFloat

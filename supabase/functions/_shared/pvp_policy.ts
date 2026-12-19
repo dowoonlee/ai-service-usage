@@ -30,7 +30,7 @@ export function collectionOf(kind: string): string {
   return COLLECTION[kind] ?? "mainframe";
 }
 
-// 컬렉션(19) → 배틀 타입(6). Swift PetBattleStats 의 battleType 확장과 1:1.
+// 컬렉션(31) → 배틀 타입(6). Swift PetBattleStats 의 battleType 확장과 1:1.
 const COLLECTION_TYPE: Record<string, BattleType> = {
   mainframe: "beast", emotionalSupport: "beast", npmInstall: "beast",
   nodeModules: "beast", dns: "beast", deprecated: "beast",
@@ -40,6 +40,18 @@ const COLLECTION_TYPE: Record<string, BattleType> = {
   tokenBurners: "arcane", todoSince2019: "arcane",
   ciRunners: "machine",
   happyPath: "mascot", helloWorld: "mascot",
+  wildThreads: "beast",
+  reviewGuard: "warrior",
+  edgeNodes: "machine",
+  forestRuntime: "arcane",
+  redTeam: "chaos",
+  buildGuild: "mascot",
+  packetSafari: "beast",
+  stealthOps: "warrior",
+  serviceDroids: "machine",
+  spellCache: "arcane",
+  faultDomain: "chaos",
+  comfortQueue: "mascot",
 };
 export function battleTypeOf(kind: string): BattleType {
   return COLLECTION_TYPE[collectionOf(kind)] ?? "beast";
@@ -185,6 +197,18 @@ const COLLECTION_SHARED_SKILL: Record<string, [string, string, BattleType]> = {
   ciRunners: ["pipeline_stall", "파이프라인 병목", "arcane"],
   happyPath: ["happy_path", "해피 패스", "beast"],
   helloWorld: ["hello_world", "Hello, World!", "arcane"],
+  wildThreads: ["thread_dispatch", "스레드 디스패치", "warrior"],
+  reviewGuard: ["review_gate", "리뷰 게이트", "arcane"],
+  edgeNodes: ["edge_failover", "엣지 페일오버", "mascot"],
+  forestRuntime: ["runtime_binding", "런타임 바인딩", "beast"],
+  redTeam: ["red_team_probe", "레드팀 프로브", "machine"],
+  buildGuild: ["guild_support", "길드 지원", "chaos"],
+  packetSafari: ["packet_route", "패킷 경로 탐색", "machine"],
+  stealthOps: ["stealth_commit", "은밀 커밋", "beast"],
+  serviceDroids: ["service_reroute", "서비스 재라우팅", "mascot"],
+  spellCache: ["spell_cache_bind", "주문 캐시 바인딩", "beast"],
+  faultDomain: ["fault_isolation_probe", "장애 영역 프로브", "arcane"],
+  comfortQueue: ["comfort_checkpoint", "휴식 체크포인트", "machine"],
 };
 export function collectionSharedSkill(collection: string): Skill {
   // fail-closed: 미매핑 컬렉션은 조용히 잘못된 타입으로 대체하지 않고 던진다(Swift 강제언랩과 대칭).
@@ -194,7 +218,7 @@ export function collectionSharedSkill(collection: string): Skill {
   const [id, name, type] = e;
   return { id, name, type, power: COLLECTION_SHARED_POWER, tier: "collectionShared", rider: COLLECTION_SHARED_RIDER[collection] };
 }
-// collectionShared rider — 19종 전량(E3). 디버프 20~30% / 버프 확정 자부여. Swift 1:1.
+// collectionShared rider — 31종 전량. 디버프 20~30% / 버프 확정 자부여. Swift 1:1.
 const COLLECTION_SHARED_RIDER: Record<string, SkillRider> = {
   // 디버프 (적 활성)
   mainframe:     { effectId: "legacy", chance: 0.30, selfTarget: false },
@@ -217,6 +241,18 @@ const COLLECTION_SHARED_RIDER: Record<string, SkillRider> = {
   wontfix:       { effectId: "hot_reload", chance: 1.0, selfTarget: true },
   happyPath:     { effectId: "autoscaling", chance: 1.0, selfTarget: true },
   helloWorld:    { effectId: "caching", chance: 1.0, selfTarget: true },
+  wildThreads: { effectId: "caching", chance: 1.0, selfTarget: true },
+  reviewGuard: { effectId: "tech_debt", chance: 0.3, selfTarget: false },
+  edgeNodes: { effectId: "optimization", chance: 1.0, selfTarget: true },
+  forestRuntime: { effectId: "legacy", chance: 0.3, selfTarget: false },
+  redTeam: { effectId: "tech_debt", chance: 0.3, selfTarget: false },
+  buildGuild: { effectId: "autoscaling", chance: 1.0, selfTarget: true },
+  packetSafari: { effectId: "legacy", chance: 0.3, selfTarget: false },
+  stealthOps: { effectId: "caching", chance: 1.0, selfTarget: true },
+  serviceDroids: { effectId: "caching", chance: 1.0, selfTarget: true },
+  spellCache: { effectId: "deadlock", chance: 0.25, selfTarget: false },
+  faultDomain: { effectId: "rate_limited", chance: 0.2, selfTarget: false },
+  comfortQueue: { effectId: "autoscaling", chance: 1.0, selfTarget: true },
 };
 
 export const UNIQUE_POWER = 14.0;

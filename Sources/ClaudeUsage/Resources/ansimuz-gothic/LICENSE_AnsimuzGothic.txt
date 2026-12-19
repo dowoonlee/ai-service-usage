@@ -1,0 +1,4 @@
+Ansimuz
+Source: https://opengameart.org/content/gothicvania-patreons-collection
+CC0 1.0 Universal. Source: Gothicvania Patreon collection.zip.
+Adaptation: original animation frames combined into transparent horizontal sprite strips, union-cropped.

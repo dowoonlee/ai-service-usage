@@ -126,17 +126,19 @@ extension SeasonalBoss {
 enum GymOpponent: Identifiable {
     case region(BadgeRegion, BadgeTier)
     case boss(Season, SeasonalBoss, BadgeTier)
+    case typeLeague(BattleType, BadgeTier)
 
     var id: String {
         switch self {
         case .region(let r, let t): return "region.\(r.rawValue).\(t.rawValue)"
         case .boss(let s, _, let t): return "boss.\(s.kind.rawValue).\(t.rawValue)"
+        case .typeLeague(let type, let tier): return TypeGymLeague.key(type, tier)
         }
     }
 
     var tier: BadgeTier {
         switch self {
-        case .region(_, let t), .boss(_, _, let t): return t
+        case .region(_, let t), .boss(_, _, let t), .typeLeague(_, let t): return t
         }
     }
 
@@ -144,6 +146,7 @@ enum GymOpponent: Identifiable {
         switch self {
         case .region(let r, _): return GymLeader.leader(for: r).name
         case .boss(_, let b, _): return b.name
+        case .typeLeague(let type, _): return TypeGymLeader.leader(for: type).name
         }
     }
 
@@ -151,6 +154,7 @@ enum GymOpponent: Identifiable {
         switch self {
         case .region(let r, let t): return "\(r.displayName) · \(t.displayName) 도장전"
         case .boss(let s, let b, let t): return "\(s.displayName) 관장 · \(t.displayName) · \(b.title)"
+        case .typeLeague(let type, let t): return "\(type.displayName) 리그 · \(t.displayName)"
         }
     }
 
@@ -159,10 +163,16 @@ enum GymOpponent: Identifiable {
         return nil
     }
 
+    var leagueType: BattleType? {
+        if case .typeLeague(let type, _) = self { return type }
+        return nil
+    }
+
     var lead: SkinnedPet {
         switch self {
         case .region(let r, _): return SkinnedPet(kind: GymLeader.leader(for: r).kind)
         case .boss(_, let b, _): return b.lead
+        case .typeLeague(let type, _): return SkinnedPet(kind: TypeGymLeader.leader(for: type).kind)
         }
     }
 
@@ -175,6 +185,7 @@ enum GymOpponent: Identifiable {
         switch self {
         case .region(let r, let t): return GymLeader.leader(for: r).team(tier: t)
         case .boss(_, let b, let t): return b.team(tier: t)
+        case .typeLeague(let type, let t): return TypeGymLeader.leader(for: type).team(tier: t)
         }
     }
 
@@ -182,24 +193,30 @@ enum GymOpponent: Identifiable {
         switch self {
         case .region(let r, _): return GymLeader.leader(for: r).dialogue(stage: stage)
         case .boss(_, let b, _): return b.dialogue(stage: stage)
+        case .typeLeague(let type, let tier):
+            let resultStage = stage == 3 && tier != .production ? (tier == .localhost ? 1 : 2) : stage
+            return TypeGymLeader.leader(for: type).dialogue(stage: resultStage)
         }
     }
 
     struct WinOutcome {
         let coins: Int
         let premiumTickets: Int
+        var newTitles: [CardTitle] = []
         var isFirst: Bool { coins > 0 || premiumTickets > 0 }
     }
 
     /// 승리 처리 — 지역은 뱃지 클리어+코인(`defeatLeader`), 보스는 시즌 보상. 재승리는 0.
     @MainActor
-    func onWin() -> WinOutcome {
+    func onWin(playerTeam: [BattlePetSnapshot] = []) -> WinOutcome {
         switch self {
         case .region(let r, let t):
             return WinOutcome(coins: BadgeRegistry.defeatLeader(region: r, tier: t), premiumTickets: 0)
         case .boss(let s, let b, let t):
             let r = b.claimReward(tier: t, season: s)
             return WinOutcome(coins: r?.coins ?? 0, premiumTickets: r?.premiumTickets ?? 0)
+        case .typeLeague(let type, let tier):
+            return TypeGymLeague.recordWin(type: type, tier: tier, playerTeam: playerTeam)
         }
     }
 
@@ -210,6 +227,8 @@ enum GymOpponent: Identifiable {
             return o.isFirst ? "🏅 \(r.displayName) · \(t.displayName) 도장 획득!" : "승리 — 이미 획득한 도장"
         case .boss(_, _, let t):
             return o.isFirst ? "❄️ 겨울 관장 \(t.displayName) 격파!" : "승리 — 이미 받은 보상"
+        case .typeLeague(let type, let tier):
+            return o.isFirst ? "🏅 \(type.displayName) · \(tier.displayName) 리그 뱃지 획득!" : "승리 — 이미 획득한 리그 뱃지"
         }
     }
 
@@ -217,6 +236,7 @@ enum GymOpponent: Identifiable {
         switch self {
         case .region: return "패배… 관장을 이겨야 도장을 얻습니다"
         case .boss:   return "패배… 파티를 정비해 다시 도전하세요"
+        case .typeLeague: return "패배… 상성과 스킬 구성을 다시 확인하세요"
         }
     }
 }

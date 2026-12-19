@@ -14,6 +14,15 @@ final class PetSpriteTests: XCTestCase {
             (.archer, .special1, 8),    // Archer_Shoot   (87px ×8)
             (.pawn, .special1, 3),      // Pawn_Hammer    (84px ×3)
             (.pawn, .special2, 6),      // Pawn_Pickaxe   (101px ×6)
+            (.hellHound, .special1, 6),
+            (.infernoSkull, .special1, 8),
+            (.gothicDemon, .special1, 18),
+            (.lynxCipher, .special1, 4),
+            (.giantTanuki, .special1, 4),
+            (.labMechaTitan, .special1, 19),
+            (.stormTengu, .special1, 15),
+            (.emeraldSquid, .special1, 6),
+            (.pondFrogKing, .special1, 3),
         ]
         for (kind, action, count) in expected {
             XCTAssertEqual(PetSprite.frames(for: kind, action: action).count, count,
@@ -24,7 +33,7 @@ final class PetSpriteTests: XCTestCase {
     // Mythic 종만 MythicSpec을 갖고 나머지는 없어야 한다
     // (chooseNextAction의 special 분기가 일반 펫에서 절대 발동하지 않음을 보장).
     func testOnlyMythicHasSpec() {
-        let mythic: Set<PetKind> = [.warrior, .lancer, .monk, .archer, .pawn]
+        let mythic = Set(Gacha.pool[.mythic] ?? [])
         for kind in PetKind.allCases {
             if mythic.contains(kind) {
                 XCTAssertNotNil(Mythic.spec(for: kind), "\(kind.rawValue) should have a MythicSpec")
@@ -36,7 +45,7 @@ final class PetSpriteTests: XCTestCase {
 
     // mythic 종은 호버 도발·고부하 스트레스 대사 풀을 갖춰야 한다 (빈 풀이면 폴백되지만 의도상 채움).
     func testMythicHasTauntsAndStress() {
-        for kind in [PetKind.warrior, .lancer, .monk, .archer, .pawn] {
+        for kind in Gacha.pool[.mythic] ?? [] {
             XCTAssertFalse(Mythic.spec(for: kind)?.taunts.isEmpty ?? true, "\(kind.rawValue) taunts")
             XCTAssertFalse(Mythic.spec(for: kind)?.stressQuotes.isEmpty ?? true, "\(kind.rawValue) stressQuotes")
         }

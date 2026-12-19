@@ -151,7 +151,7 @@ enum CardFrame: String, CaseIterable, Codable, Hashable {
         case .bronze:      return "도장 4뱃지 클리어 시 unlock"
         case .silver:      return "도장 8뱃지 클리어 시 unlock"
         case .gold:        return "본토 챔피언 뱃지 획득 시 unlock"
-        case .sparkle:     return "11 컬렉션 셋 전부 컴플리트 시 unlock"
+        case .sparkle:     return "기존 19개 컬렉션 모두 완성 시 unlock"
         case .grandmaster: return "그랜드 챔피언 — 본토·클라우드 전 도장 정복 시 unlock"
         }
     }
@@ -159,11 +159,11 @@ enum CardFrame: String, CaseIterable, Codable, Hashable {
     @MainActor
     static func unlocked(in s: Settings) -> Set<CardFrame> {
         var set: Set<CardFrame> = [.none]
-        let cleared = s.clearedBadges.count
+        let cleared = BadgeRegistry.allBadges.filter { s.clearedBadges.contains($0.key) }.count
         if cleared >= 4  { set.insert(.bronze) }
         if cleared >= 8  { set.insert(.silver) }
         if s.championBadgeEarnedAt != nil { set.insert(.gold) }
-        if s.completedCollections.count >= PetCollection.allCases.count {
+        if PetCollection.legacyCollections.allSatisfy({ s.completedCollections.contains($0.rawValue) }) {
             set.insert(.sparkle)
         }
         if s.grandChampionAt != nil { set.insert(.grandmaster) }
@@ -191,7 +191,20 @@ enum CardTitle: String, CaseIterable, Codable, Hashable {
     // ── 자동 unlock — 펫 도감 ──
     case petFriend15               // 15종 보유
     case petCollector40            // 40종 보유
-    case petDexMaster              // 75종 보유
+    case petDexMaster              // 기존 195종 보유
+    case expansionScout            // 신규 확장 펫 15종 보유
+    case expansionCollector        // 신규 6개 컬렉션 완성
+    case expandedDexMaster         // 1차 확장까지 253종 보유
+    case secondWaveScout           // 2차 확장 펫 15종 보유
+    case secondWaveCollector       // 2차 확장 6개 컬렉션 완성
+    case universalDexMaster        // 전체 도감 완성
+    case sixTypeMythic              // 6타입의 Mythic 1종 이상 보유
+    case sixTypeElite              // 6타입의 Legendary+ 펫 보유
+    case petCollector100, petCollector150, petCollector200, petCollector250
+    case collectionCollector25, collectionCollector31
+    case rainbowCollector5, rainbowCollector15, rainbowCollector30
+    case mythicCollector7, mythicCollector14
+    case typeLeagueChampion, leagueMixedDeck, leagueMonoDeck, leagueUnderdog
     case variantHunter             // 이로치 1+ 보유한 종 1개 이상
     case variantMaster             // 이로치 모두(3종) 보유한 종 1개 이상
 
@@ -270,6 +283,29 @@ enum CardTitle: String, CaseIterable, Codable, Hashable {
         case .petFriend15:           return "펫 친구"
         case .petCollector40:        return "펫 수집가"
         case .petDexMaster:          return "펫 도감 마스터"
+        case .expansionScout:        return "신규 월드 탐험가"
+        case .expansionCollector:    return "확장 컬렉션 마스터"
+        case .expandedDexMaster:     return "대도감 그랜드 마스터"
+        case .secondWaveScout:       return "두 번째 항해자"
+        case .secondWaveCollector:   return "새로운 영역의 수집가"
+        case .universalDexMaster:    return "전종 도감 정복자"
+        case .sixTypeMythic:          return "육각형 신화 수집가"
+        case .sixTypeElite:          return "육각형 덱 설계자"
+        case .petCollector100:       return "백종 수집가"
+        case .petCollector150:       return "도감 탐험대장"
+        case .petCollector200:       return "이백의 동료"
+        case .petCollector250:       return "도감 연구소장"
+        case .collectionCollector25: return "컬렉션 아카이비스트"
+        case .collectionCollector31: return "컬렉션 올클리어"
+        case .rainbowCollector5:     return "레인보우 파티"
+        case .rainbowCollector15:    return "프리즘 트레이너"
+        case .rainbowCollector30:    return "무지개 수집 거장"
+        case .mythicCollector7:      return "신화 수집가"
+        case .mythicCollector14:     return "열네 신화의 수호자"
+        case .typeLeagueChampion:    return "타입 리그 챔피언"
+        case .leagueMixedDeck:       return "오색 전술가"
+        case .leagueMonoDeck:        return "타입의 정점"
+        case .leagueUnderdog:        return "언더독 지휘관"
         case .variantHunter:         return "이로치 헌터"
         case .variantMaster:         return "이로치 마스터"
         case .collector1:            return "셋 헌터"
@@ -337,12 +373,29 @@ enum CardTitle: String, CaseIterable, Codable, Hashable {
         case .coiner100k:            return "누적 적립 100,000 coin"
         case .petFriend15:           return "펫 15종 보유"
         case .petCollector40:        return "펫 40종 보유"
-        case .petDexMaster:          return "펫 \(PetKind.allCases.count)종 모두 보유"
+        case .petDexMaster:          return "기존 195종 펫 모두 보유"
+        case .expansionScout:        return "신규 컬렉션 펫 15종 보유"
+        case .expansionCollector:    return "신규 6개 컬렉션 모두 완성"
+        case .expandedDexMaster:     return "1차 확장까지 253종 모두 보유"
+        case .secondWaveScout:       return "2차 확장 펫 15종 보유"
+        case .secondWaveCollector:   return "2차 확장 컬렉션 6개 모두 완성"
+        case .universalDexMaster:    return "전체 펫 \(PetKind.allCases.count)종 모두 보유"
+        case .sixTypeMythic:          return "6가지 배틀 타입마다 Mythic 펫 1종 이상 보유"
+        case .sixTypeElite:          return "6가지 배틀 타입마다 Legendary 이상 펫 1종 보유"
+        case .petCollector100, .petCollector150, .petCollector200, .petCollector250,
+             .collectionCollector25, .collectionCollector31,
+             .rainbowCollector5, .rainbowCollector15, .rainbowCollector30,
+             .mythicCollector7, .mythicCollector14:
+            return CollectionMilestone.forTitle(self)?.condition ?? ""
+        case .typeLeagueChampion:    return "6타입 도장 리그 24개 뱃지 모두 획득"
+        case .leagueMixedDeck:       return TypeLeagueTactic.mixed.condition
+        case .leagueMonoDeck:        return TypeLeagueTactic.mono.condition
+        case .leagueUnderdog:        return TypeLeagueTactic.underdog.condition
         case .variantHunter:         return "이로치 1마리 이상 unlock"
         case .variantMaster:         return "한 종의 이로치 풀세트 (variant 0/1/2/3)"
         case .collector1:            return "컬렉션 셋 1개 컴플리트"
         case .collector5:            return "컬렉션 셋 5개 컴플리트"
-        case .collectorAll:          return "컬렉션 \(PetCollection.allCases.count)개 모두 완성"
+        case .collectorAll:          return "기존 19개 컬렉션 모두 완성"
         case .fourBadges:            return "도장 4뱃지 클리어"
         case .eightBadges:           return "도장 8뱃지 클리어"
         case .champion:              return "본토 챔피언 뱃지 획득 (본토 전 도장 정복)"
@@ -448,7 +501,29 @@ enum CardTitle: String, CaseIterable, Codable, Hashable {
         let petKindsOwned = s.ownedPets.count
         if petKindsOwned >= 15 { set.insert(.petFriend15) }
         if petKindsOwned >= 40 { set.insert(.petCollector40) }
-        if petKindsOwned >= PetKind.allCases.count { set.insert(.petDexMaster) }
+        let previousKinds = PetCollection.legacyCollections.flatMap(\.members)
+        if previousKinds.allSatisfy({ s.ownedPets[$0] != nil }) { set.insert(.petDexMaster) }
+        let expansionKinds = PetCollection.expansionCollections.flatMap(\.members)
+        if expansionKinds.filter({ s.ownedPets[$0] != nil }).count >= 15 { set.insert(.expansionScout) }
+        if PetCollection.expansionCollections.allSatisfy({ s.completedCollections.contains($0.rawValue) }) {
+            set.insert(.expansionCollector)
+        }
+        if (previousKinds + expansionKinds).allSatisfy({ s.ownedPets[$0] != nil }) {
+            set.insert(.expandedDexMaster)
+        }
+        let secondExpansionKinds = PetCollection.secondExpansionCollections.flatMap(\.members)
+        if secondExpansionKinds.filter({ s.ownedPets[$0] != nil }).count >= 15 { set.insert(.secondWaveScout) }
+        if PetCollection.secondExpansionCollections.allSatisfy({ s.completedCollections.contains($0.rawValue) }) {
+            set.insert(.secondWaveCollector)
+        }
+        if PetKind.allCases.allSatisfy({ s.ownedPets[$0] != nil }) { set.insert(.universalDexMaster) }
+        let mythicTypes = Set(s.ownedPets.keys.filter { PetKind.rarityFor($0) == .mythic }.map(\.battleType))
+        if mythicTypes.count == BattleType.allCases.count { set.insert(.sixTypeMythic) }
+        let eliteTypes = Set(s.ownedPets.keys.compactMap { kind -> BattleType? in
+            guard let rarity = PetKind.rarityFor(kind), rarity == .legendary || rarity == .mythic else { return nil }
+            return kind.battleType
+        })
+        if eliteTypes.count == BattleType.allCases.count { set.insert(.sixTypeElite) }
         let hasAnyVariant = s.ownedPets.values.contains { !$0.unlockedVariants.intersection([1, 2, 3]).isEmpty }
         if hasAnyVariant { set.insert(.variantHunter) }
         let hasAllVariants = s.ownedPets.values.contains { $0.unlockedVariants.isSuperset(of: [0, 1, 2, 3]) }
@@ -457,19 +532,24 @@ enum CardTitle: String, CaseIterable, Codable, Hashable {
         // ── 컬렉션 셋 ──
         if s.completedCollections.count >= 1 { set.insert(.collector1) }
         if s.completedCollections.count >= 5 { set.insert(.collector5) }
-        if s.completedCollections.count >= PetCollection.allCases.count {
+        if PetCollection.legacyCollections.allSatisfy({ s.completedCollections.contains($0.rawValue) }) {
             set.insert(.collectorAll)
         }
 
-        // ── 도장 ──
-        let cleared = s.clearedBadges.count
+        for milestone in CollectionMilestone.all where milestone.metric.count(s) >= milestone.target {
+            set.insert(milestone.title)
+        }
+        if TypeGymLeague.isChampion(s) { set.insert(.typeLeagueChampion) }
+
+        // ── 기존 도장 ──
+        let cleared = BadgeRegistry.allBadges.filter { s.clearedBadges.contains($0.key) }.count
         if cleared >= 4 { set.insert(.fourBadges) }
         if cleared >= 8 { set.insert(.eightBadges) }
         if s.championBadgeEarnedAt != nil { set.insert(.champion) }
         if s.cloudChampionAt != nil { set.insert(.cloudChampion) }
         if s.grandChampionAt != nil { set.insert(.grandChampion) }
         // production tier 단계 칭호.
-        let prodCleared = s.clearedBadges.filter { $0.hasSuffix(".production") }.count
+        let prodCleared = BadgeRegistry.allBadges.filter { $0.tier == .production && s.clearedBadges.contains($0.key) }.count
         if prodCleared >= 4 { set.insert(.stagingLead) }
         if BadgeCategory.allCases.filter({ $0.isAvailable(s) })
             .allSatisfy({ s.clearedBadges.contains("\($0.rawValue).production") }) {

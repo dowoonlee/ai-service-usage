@@ -1055,6 +1055,7 @@ private struct OfficePetView: View {
                 stats: profile.stats,
                 badges: profile.badgeRowsForRender(),
                 collections: profile.collectionRowsForRender(),
+                    leagueTypes: profile.leagueTypesForRender,
                 showWatermark: false,
                 guildFlag: guildFlag,
                 width: 460,

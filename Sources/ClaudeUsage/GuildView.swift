@@ -1335,6 +1335,7 @@ private struct GuildMemberRow: View {
                     stats: profile.stats,
                     badges: profile.badgeRowsForRender(),
                     collections: profile.collectionRowsForRender(),
+                    leagueTypes: profile.leagueTypesForRender,
                     showWatermark: false,
                     // 여기 보이는 멤버는 전원 내 길드 소속 — 내 길드기를 그대로 쓴다.
                     guildFlag: GuildLogo.myFlagImage,

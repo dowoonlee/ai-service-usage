@@ -153,7 +153,7 @@ Two behaviors that depend on chart shape live in WalkingCat (not the controller)
 
 `WalkingCat` takes `plotFrame: CGRect` (not just `plotOrigin: CGPoint`) precisely so the bubble clamp logic has access to the plot's right/bottom bounds. Always pass the same `points` to `WalkingCat` that the chart line uses — if the two diverge (e.g., chart uses a filtered subset, pet gets the unfiltered array) the pet's `xNorm ∈ [0,1]` maps to dates outside the chart's x-domain and the pet drifts past the plot edges.
 
-`PetKind` currently covers **195 species** across many sprite packs (`Sources/ClaudeUsage/Resources/` — note that several directories there are not pet packs: `gacha`, `mythic`, `intersect-jewels`, `pixel-office`, `pixelarticons`, `tuxemon-icons` are UI/effect assets).
+`PetKind` currently covers **303 species** across many sprite packs (`Sources/ClaudeUsage/Resources/` — note that several directories there are not pet packs: `gacha`, `mythic`, `intersect-jewels`, `pixel-office`, `pixelarticons`, `tuxemon-icons` are UI/effect assets).
 
 The table below records only the **original nine packs** and is kept for its license column — it has not tracked the roster since. For anything current, read `PetSprite.PetDefinition` (the SSOT for cellSize/suffixes/theme/facing) and `Gacha.pool`:
 
@@ -181,7 +181,7 @@ the PNG and look — a wrong flag makes the pet walk backwards in `WalkingCat`.
 Assuming a pack-wide value is exactly how 18 species shipped reversed (all 12 cats/dogs of
 `luizmelo-pets`, three of the dinos above, plus `percy`/`chiChiBird`/`giantRat`). Per-species
 verification is not optional, and the collection contact sheets don't surface it — matching a ◀/▶
-label against a drawing, 195 times, is not something anyone actually does. `PetSpritePreviews`
+label against a drawing, 303 times, is not something anyone actually does. `PetSpritePreviews`
 therefore also renders **`0-facing-left-*` / `0-facing-right-*`**, which group every species by its
 declared flag: in a sheet where everything should face right, the one facing left just pops out.
 Check those after adding a pet (`bash scripts/render-previews.sh pet`).
@@ -192,7 +192,7 @@ For the dungeon-tileset pack: 7 enemies (`necromancer`, `slug`, `iceZombie`, `mu
 
 ### Gacha collection system
 
-195 pet roster, **5-tier** rarity — Legendary 2% / Epic 8% / Rare 30% / Common 60%, plus **Mythic at weight 0**: it never drops from the coin gacha and is reachable only through the RP premium ticket (`Gacha.drawKindElite`, a `[mythic + legendary]`-only pool). Per-rarity counts live in `Gacha.pool` (`Gacha.swift`; currently 5/6/23/55/106 mythic→common) and changing them needs no code elsewhere.
+303 pet roster, **5-tier** rarity — Legendary 2% / Epic 8% / Rare 30% / Common 60%, plus **Mythic at weight 0**: it never drops from the coin gacha and is reachable only through the RP premium ticket (`Gacha.drawKindElite`, a `[mythic + legendary]`-only pool). Per-rarity counts live in `Gacha.pool` (`Gacha.swift`; currently 14/19/49/91/130 mythic→common) and changing them needs no code elsewhere.
 
 Variants per pet: 0 = base, 1–3 = shiny tiers, 4 = Prestige (`PetOwnership.prestigeVariant`, holo/rainbow) which is bought with shiny shards at a 15% chance and a 10-attempt pity ceiling (`ShardLedger.attemptPrestige`).
 
@@ -219,7 +219,7 @@ Variants per pet: 0 = base, 1–3 = shiny tiers, 4 = Prestige (`PetOwnership.pre
 
 `ViewModel.accumulatePetUsage()` credits elapsed wall-clock seconds (capped at `petUsageMaxCreditPerTick = 1200s` so laptop sleep isn't counted) to every kind in the three chart parties. The same kind in two parties is credited twice per tick — deliberate.
 
-**Pet collections (set bonuses)** — the roster is partitioned into **19** dev-meme-themed `PetCollection` cases (`Works on My Machine` / `It's Always DNS` / ... / `--no-verify`). The partition is also load-bearing for battle: `SkillCatalog.assignIndex` derives each pet's generic/typeShared skill from its (collection, member) index, so **`members` is append-only** — inserting into the middle silently reassigns existing users' skills. Collecting all base pets (variant 0) of a group credits a one-time bonus `Σ(member rarity coinValue) × 1.5` (Common=100 / Rare=300 / Epic=800 / Legendary=2500) and lights up an achievement card in the inventory's bottom section. Wired:
+**Pet collections (set bonuses)** — the roster is partitioned into **31** dev-meme-themed `PetCollection` cases (`Works on My Machine` / `It's Always DNS` / ... / `--no-verify`). The partition is also load-bearing for battle: `SkillCatalog.assignIndex` derives each pet's generic/typeShared skill from its (collection, member) index, so **`members` is append-only** — inserting into the middle silently reassigns existing users' skills. Collecting all base pets (variant 0) of a group credits a one-time bonus `Σ(member rarity coinValue) × 1.5` (Common=100 / Rare=300 / Epic=800 / Legendary=2500) and lights up an achievement card in the inventory's bottom section. Wired:
 - `PetCollection.swift` — enum + members + `accentColor` + `subtitle` + `bonusCoins`. `PetCollectionRegistry.evaluate()` is called from `Gacha.commit(_:)`; dedup via `Settings.completedCollections` follows the same pattern as `BadgeRegistry.clearedBadges`.
 - `PetTraits.swift` — `PetKind → PetCollection` 1:1 mapping. **Add new pet traits here as separate extensions** (not in `PetSprite.PetDefinition`, which is purely render metadata). `PetKind.rarityFor(_:)` is also here as the `Gacha.pool` reverse index.
 - `Gacha.pool` is `nonisolated` so `PetCollection.bonusCoins` (a non-isolated computed) can read it without actor hops.

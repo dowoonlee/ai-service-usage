@@ -3,8 +3,8 @@ import Foundation
 /// 가챠 엔진. 등급 분배 + 가중 랜덤 + 보유 상태 반영.
 ///
 /// 분배 정책: 현실 동물 = Common, 의인화/판타지 = 상위 등급.
-/// 195종 풀에서 등급별 5/6/23/55/106(mythic→common) 분배.
-/// 일반 가챠 종당 확률 ≈ Legendary 0.33% / Epic 0.35% / Rare 0.55% / Common 0.57%
+/// 303종 풀에서 등급별 14/19/49/91/130(mythic→common) 분배.
+/// 일반 가챠 등급 확률은 Rarity.weight, 등급 내 개별 종 확률은 풀 크기로 결정.
 /// (Mythic은 weight 0이라 일반 가챠 미등장 — 프리미엄 가챠권 전용 풀).
 /// 대형 사이즈/보스급 → Legendary, 헤드라이너/전사 → Epic, 등.
 @MainActor
@@ -14,13 +14,24 @@ enum Gacha {
     nonisolated static let pool: [Rarity: [PetKind]] = [
         // 최상위 — 일반 가챠 미등장(weight 0), RP 프리미엄 가챠권 제한 풀 전용.
         // Tiny Swords 엘리트 기사단 (Pixel Frog, CC0).
-        .mythic:    [.warrior, .lancer, .monk, .archer, .pawn],
-        .legendary: [.ninjaFrog, .knightM, .pirateCaptain, .whale, .tRex, .medievalKing],
+        .mythic:    [.warrior, .lancer, .monk, .archer, .pawn,
+                     .hellHound, .infernoSkull, .gothicDemon, .lynxCipher,
+                     .giantTanuki, .labMechaTitan, .stormTengu, .emeraldSquid, .pondFrogKing],
+        .legendary: [.ninjaFrog, .knightM, .pirateCaptain, .whale, .tRex, .medievalKing,
+                     .goldGuardian, .stoneGolem, .highElfKing, .royalQueen, .nightmareSteed,
+                     .gothicWraith, .hellBeast, .lynxVanguard,
+                     .goldenAutomaton, .treadDroid, .bambooOracle, .demonOrb, .azureGelKing],
         .epic:      [.maskDude, .ghost, .plant, .skull,
                      .ogre, .bigDemon, .kingHuman, .clownCaptain, .wizardM, .knightF,
                      .visorBot, .princessSera, .mrMochi, .geralt,
                      .roboRetro, .orc, .fairy, .gordon, .skeletonLord,
-                     .dinoDragon, .pterodactyl, .heroKnight, .huntress],
+                     .dinoDragon, .pterodactyl, .heroKnight, .huntress,
+                     .direWolf, .elvenSentinel, .forestEnt, .forestFairy, .gnollOverseer,
+                     .highElfPrincess, .giantSpore, .forestTroll, .royalBishop,
+                     .royalEliteKnight, .royalKing, .mountainKing, .royalPrincess,
+                     .gothicHunter, .turretWalker, .shieldDisk,
+                     .savannaLion, .azureNinja, .indigoSamurai, .grayMech, .rocketDroid,
+                     .cyberPrisoner, .jadeDrake, .scarletCyclops, .skeletalFiend, .pondKappa],
         .rare:      [.mushroom, .slime, .trunk, .radish, .rock1, .rock2, .rock3, .chameleon, .rino,
                      .bigZombie, .necromancer, .fierceTooth, .kingPig, .baldPirate, .bigGuy,
                      .dwarfM, .elfM, .lizardM, .wizardF, .doc, .orcShaman, .orcWarrior,
@@ -32,7 +43,15 @@ enum Gacha {
                      .goblinBrute, .flyingEye,
                      .dinoLizard, .miniRex, .dinoPlant,
                      .caverman, .lionWarrior, .dragonMan,
-                     .evilWizard, .martialHero, .fantasyWarrior, .fireWorm, .mimic],
+                     .evilWizard, .martialHero, .fantasyWarrior, .fireWorm, .mimic,
+                     .forestBear, .centaurScout, .centaurCourier, .forestBandit, .gnollBrute,
+                     .gnollShaman, .forestRanger, .hermitWizard, .royalAlchemist, .royalArcher,
+                     .villageSmith, .royalExecutioner, .royalHeavyKnight, .arcaneMerchant,
+                     .royalThief, .visorWalker, .probeSpider,
+                     .savannaHyena, .relayHorse, .tunnelMole, .bombNinja, .whiteInspector,
+                     .crimsonFighter, .stealthMech, .limeMech, .orbitDroid, .sparkMineDrone,
+                     .frostFlame, .jadeLantern, .lionShaman, .crimsonBeast, .floatingEyelet,
+                     .redWebSpider, .cyclopsCat, .rubyHeart, .shellMollusc],
         .common:    [.fox, .wolf, .bear, .boar, .deer, .rabbit,
                      .angryPig, .bunny, .chicken, .duck, .blueBird, .fatBird,
                      .bat, .bee, .snail, .turtle,
@@ -56,7 +75,13 @@ enum Gacha {
                      .caveGirl, .caveGirl1, .littleCaveBoy,
                      .vampireBat, .giantRat, .kingSlime,
                      .cat1, .cat2, .cat3, .cat4, .cat5, .cat6,
-                     .akita, .goldenRetriever, .greatDane, .saintBernard, .schnauzer, .husky],
+                     .akita, .goldenRetriever, .greatDane, .saintBernard, .schnauzer, .husky,
+                     .woodElfScout, .woodElfGuard, .forestCleric, .gnollScout, .tinySpore,
+                     .villageButcher, .townHerald, .royalGuard, .apprenticeMage,
+                     .desertMerchant, .villageNun, .villageNeighbor, .signalDrone,
+                     .azureParrot, .branchMonkey, .maskedTanuki, .bambooSprite, .cloudWisp,
+                     .azureReptile, .snackHamster, .pastureCow, .sturdyDonkey, .peachAxolotl,
+                     .ceruleanButterfly],
     ]
 
     /// 마이그레이션 시 legacy default petKind를 ownedPets로 옮길 때 등급 화이트리스트.

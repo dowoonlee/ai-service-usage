@@ -2048,6 +2048,9 @@ actor RankingAPI {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
         req.setValue(anon, forHTTPHeaderField: "apikey")
+        if path == "pvp-challenge" || path == "manual-arena" {
+            req.setValue("aiusage-pet-roster=\(PetKind.allCases.count)", forHTTPHeaderField: "X-Client-Info")
+        }
 
         let enc = JSONEncoder()
         enc.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]

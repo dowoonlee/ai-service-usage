@@ -1,0 +1,4 @@
+0x72
+Source: https://0x72.itch.io/16x16-industrial-tileset
+CC0 1.0 Universal. Source: industrial.v2.png.
+Adaptation: original animation frames combined into transparent horizontal sprite strips, union-cropped.
