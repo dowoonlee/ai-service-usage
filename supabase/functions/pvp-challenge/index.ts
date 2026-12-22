@@ -13,6 +13,7 @@ import { verifyHmac } from "../_shared/hmac.ts";
 import { isValidUUID } from "../_shared/validation.ts";
 import { RATING_K, DAILY_RANK_LIMIT, WIN_COIN_BASE, RANKED_TEAM_SIZE } from "../_shared/pvp_policy.ts";
 import { simulate, finalStats, BattleTeam } from "../_shared/battle_engine.ts";
+import { autoImpacts, teamMvp } from "../_shared/arena_career.ts";
 import { incompatiblePetRosterResponse } from "../_shared/pet_roster.ts";
 
 interface ChallengePayload { action: string; deviceId: string; ts: number; }
@@ -113,7 +114,7 @@ Deno.serve(async (req: Request) => {
   const settlementArgs = {
     p_id: crypto.randomUUID(), p_device: me, p_opponent: opp.device_id, p_tenant: tenant,
     p_winner: winnerDevice, p_seed: seed.toString(), p_k: RATING_K, p_date: today, p_limit: DAILY_RANK_LIMIT,
-    p_log: { events: result.log, teamA: myTeam, teamB: oppTeam, maxHpA, maxHpB },
+    p_log: { events: result.log, effectEvents: result.effectEvents ?? [], teamA: myTeam, teamB: oppTeam, maxHpA, maxHpB },
   };
   let { data: settlement, error: settleMatchErr } = await db.rpc("pvp_settle_match", settlementArgs);
   // A deadlock/serialization failure rolls back the transaction. A transport failure may have
@@ -142,6 +143,9 @@ Deno.serve(async (req: Request) => {
     coinReward,
     opponentNickname: (oppUser.data?.nickname as string) ?? "상대",
     myTeam, oppTeam, maxHpA, maxHpB,
+    matchId: settlementArgs.p_id,
+    highlight: teamMvp(autoImpacts(myTeam, oppTeam, result.log, result.effectEvents ?? [])[0]) ?? null,
+    effectEvents: result.effectEvents ?? [],
     log: result.log,
     rounds: result.rounds,
     seed: seed.toString(),

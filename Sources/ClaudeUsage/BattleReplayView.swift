@@ -18,12 +18,14 @@ struct BattleReplayView<Extra: View>: View {
     let serverMaxHpA: [PetKind: Int]?
     let serverMaxHpB: [PetKind: Int]?
     let resultExtra: () -> Extra
+    let onPlaybackFinished: (() -> Void)?
     /// 렌더 전용 스킨·머리 장식(시즌 보스 팀). `BattlePetSnapshot`에는 넣지 않는다 — 서버 파리티·HMAC 페이로드.
     let skins: [PetKind: SkinnedPet]
 
     init(aSnaps: [BattlePetSnapshot], bSnaps: [BattlePetSnapshot], result: BattleResult,
          serverMaxHpA: [PetKind: Int]? = nil, serverMaxHpB: [PetKind: Int]? = nil,
          skins: [PetKind: SkinnedPet] = [:],
+         onPlaybackFinished: (() -> Void)? = nil,
          @ViewBuilder resultExtra: @escaping () -> Extra) {
         self.aSnaps = aSnaps
         self.bSnaps = bSnaps
@@ -32,6 +34,7 @@ struct BattleReplayView<Extra: View>: View {
         self.serverMaxHpB = serverMaxHpB
         self.skins = skins
         self.resultExtra = resultExtra
+        self.onPlaybackFinished = onPlaybackFinished
     }
 
     // 재생 상태
@@ -670,9 +673,14 @@ struct BattleReplayView<Extra: View>: View {
             }
             // 자연 종료 — 잔여 VFX 상태 정리(안 하면 TimelineView가 빈 뷰를 계속 tick).
             ultBurst = nil; ultImpact = nil
+            onPlaybackFinished?()
         }
     }
-    private func skipToEnd() { stopPlayback(); withAnimation { playbackStep = result.log.count } }
+    private func skipToEnd() {
+        stopPlayback()
+        withAnimation { playbackStep = result.log.count }
+        onPlaybackFinished?()
+    }
     private func replay() { stopPlayback(); startPlayback(total: result.log.count) }
     /// 속도 변경 시 현재 스텝부터 새 속도로 이어 재생(리셋하지 않음).
     private func resumePlayback(from step: Int, total: Int) {

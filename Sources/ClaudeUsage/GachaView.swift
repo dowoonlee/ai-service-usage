@@ -11,6 +11,7 @@ struct GachaView: View {
     @State private var hatchStep = 0
     @ObservedObject var navigation = TrainerNavigation()
     @State private var dexSelection: PetSelection?
+    @State private var careerSelection: PetKind?
     @State private var dexPreviewRequest = 0
     @State private var resultIndex = 0
     @State private var enhanceTarget: PetKind?
@@ -97,6 +98,7 @@ struct GachaView: View {
             }
         }
         .frame(minWidth: 560, minHeight: 640)
+        .sheet(item: $careerSelection) { ArenaCareerView(initialKind: $0) }
     }
 
     private func menuStatus(_ tab: Tab) -> String? {
@@ -127,6 +129,9 @@ struct GachaView: View {
                                 Button("이 펫 강화") {
                                     enhanceTarget = pet.kind
                                     navigation.tab = .enhance
+                                }
+                                if settings.ownedPets[pet.kind] != nil {
+                                    Button { careerSelection = pet.kind } label: { Label("전투 기록", systemImage: "film") }
                                 }
                             }
                         }

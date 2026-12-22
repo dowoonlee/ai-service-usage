@@ -2387,6 +2387,9 @@ actor RankingAPI {
         let rounds: Int
         let dailyUsed: Int
         let dailyLimit: Int
+        var matchId: String? = nil
+        var highlight: ArenaImpact? = nil
+        var effectEvents: [EffectEvent]? = nil
     }
 
     private struct PvPTeamMember: Encodable { let kind: String; let variant: Int; let progressUnits: Double }
@@ -2448,6 +2451,8 @@ actor RankingAPI {
         var manual: Bool? = nil                  // 수동 랭크전 — 자동전 재생 로그가 없다.
         let maxHpA: [Int]?; let maxHpB: [Int]?   // 서버 HP 실링(저장 로그). 구 로그엔 없어 Optional → 로컬 폴백.
         var replayUnavailable: Bool? = nil
+        var highlight: ArenaImpact? = nil
+        var effectEvents: [EffectEvent]? = nil
         var canReplay: Bool { manual != true && replayUnavailable != true }
     }
     struct PvpHistoryResponse: Decodable, Sendable {
@@ -2462,6 +2467,12 @@ actor RankingAPI {
     }
     func fetchPvpHistory(deviceId: String, hmacKeyBase64: String) async throws -> PvpHistoryResponse {
         let payload = PvPChallengePayload(action: "history", deviceId: deviceId, ts: Int64(Date().timeIntervalSince1970))
+        let sig = try Self.signEncodable(payload, keyBase64: hmacKeyBase64)
+        return try await post(path: "pvp-history", body: PvPChallengeRequest(payload: payload, signature: sig))
+    }
+
+    func fetchArenaCareer(deviceId: String, hmacKeyBase64: String) async throws -> ArenaCareerResponse {
+        let payload = PvPChallengePayload(action: "career", deviceId: deviceId, ts: Int64(Date().timeIntervalSince1970))
         let sig = try Self.signEncodable(payload, keyBase64: hmacKeyBase64)
         return try await post(path: "pvp-history", body: PvPChallengeRequest(payload: payload, signature: sig))
     }

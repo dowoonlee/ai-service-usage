@@ -15,8 +15,14 @@ import SwiftUI
 @MainActor
 struct ArenaView: View {
     @ObservedObject private var settings = Settings.shared
+    @Environment(\.windowIsVisible) private var windowIsVisible
     @StateObject private var manualSession = ManualBattleSession()
     @State private var showManualBattle = false
+    @State private var showCareer = false
+    @State private var cinematic: ArenaCinematicPayload?
+    @State private var matchCinematic: ArenaCinematicPayload?
+    @State private var autoHighlightPending = false
+    @AppStorage(ArenaCinematicPayload.autoplayKey, store: AppEnv.defaults) private var autoHighlights = true
     @State private var manualTeam: [BattlePetSnapshot] = []
     @State private var manualOpponent: [BattlePetSnapshot] = []
     @State private var mode: Mode = .practice
@@ -137,7 +143,7 @@ struct ArenaView: View {
                         ForEach([Mode.practice, .ranked]) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented).labelsHidden()
-                    .onChange(of: mode) { _, _ in result = nil; rankedResult = nil; rankedError = nil }
+                    .onChange(of: mode) { _, _ in result = nil; rankedResult = nil; rankedError = nil; matchCinematic = nil; autoHighlightPending = false }
                     switch mode {
                     case .practice: practiceSection
                     case .ranked:   rankedSection
@@ -166,6 +172,8 @@ struct ArenaView: View {
             if new.count >= 5 { settings.battleTeamKeepsEmptySlots = false }
         }
         .sheet(isPresented: $showTypeHelp) { typeHelpSheet }
+        .sheet(isPresented: $showCareer) { ArenaCareerView() }
+        .sheet(item: $cinematic) { ArenaCinematicSheet(payload: $0) }
         .sheet(isPresented: $showAllEnhanceTargets) { allEnhanceTargetsSheet }
         // 수동 랭크전이 끝났을 수 있으니 닫을 때 레이팅·오늘 판수·전적을 다시 읽는다.
         .sheet(isPresented: $showManualBattle, onDismiss: { Task { await loadRankedState() } }) {
@@ -194,12 +202,19 @@ struct ArenaView: View {
             HStack {
                 Text("⚔️ 아레나").font(.system(size: 15, weight: .bold))
                 Spacer()
+                Button { showCareer = true } label: {
+                    Label("펫 전투 기록", systemImage: "film").font(.system(size: 10))
+                }.buttonStyle(.plain).foregroundStyle(.tint)
                 Button { showTypeHelp = true } label: {
                     Label("타입 상성", systemImage: "hexagon").font(.system(size: 10))
                 }.buttonStyle(.plain).foregroundStyle(.tint)
             }
-            Text("내 팀을 직접 지휘하거나 자동 전투를 관전하세요. 랭크전에 도전해 레이팅을 올릴 수 있습니다.")
-                .font(.system(size: 10)).foregroundStyle(.secondary)
+            HStack {
+                Text("내 팀을 직접 지휘하거나 자동 전투를 관전하세요.")
+                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                Spacer()
+                Toggle("경기 종료 MVP 자동 재생", isOn: $autoHighlights).toggleStyle(.checkbox).font(.caption2)
+            }
         }
     }
 
@@ -501,27 +516,35 @@ struct ArenaView: View {
                 ForEach(Array(history.prefix(10).enumerated()), id: \.offset) { _, m in
                     let icon = m.result == "me" ? "✅" : (m.result == "opp" ? "❌" : "🤝")
                     let dcolor: Color = m.ratingDelta > 0 ? .green : (m.ratingDelta < 0 ? .red : .secondary)
-                    Button { replayHistory(m) } label: {
-                        HStack(spacing: 8) {
-                            Text(icon).font(.system(size: 11))
-                            Text("vs \(m.opponentNickname)").font(.system(size: 11)).lineLimit(1)
-                            if m.manual == true {
-                                Text("수동").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
-                                    .padding(.horizontal, 4).padding(.vertical, 1)
-                                    .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                    HStack(spacing: 4) {
+                        Button { replayHistory(m) } label: {
+                            HStack(spacing: 8) {
+                                Text(icon).font(.system(size: 11))
+                                Text("vs \(m.opponentNickname)").font(.system(size: 11)).lineLimit(1)
+                                if m.manual == true {
+                                    Text("수동").font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
+                                        .padding(.horizontal, 4).padding(.vertical, 1)
+                                        .background(Capsule().fill(Color.secondary.opacity(0.15)))
+                                }
+                                if m.replayUnavailable == true {
+                                    Text("재생하려면 업데이트").font(.system(size: 8)).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text("\(m.ratingDelta > 0 ? "+" : "")\(m.ratingDelta)")
+                                    .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(dcolor)
+                                Image(systemName: "play.circle").font(.system(size: 11)).foregroundStyle(.tint)
+                                    .opacity(m.canReplay ? 1 : 0)
                             }
-                            if m.replayUnavailable == true {
-                                Text("재생하려면 업데이트").font(.system(size: 8)).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Text("\(m.ratingDelta > 0 ? "+" : "")\(m.ratingDelta)")
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(dcolor)
-                            Image(systemName: "play.circle").font(.system(size: 11)).foregroundStyle(.tint)
-                                .opacity(m.canReplay ? 1 : 0)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain).disabled(!m.canReplay)
+                        if let highlight = historyHighlight(m) {
+                            Button {
+                                cinematic = ArenaCinematicPayload(impact: highlight, result: m.result, ratingDelta: m.ratingDelta)
+                            } label: { Image(systemName: "film").font(.system(size: 11)).foregroundStyle(.tint) }
+                            .buttonStyle(.plain).help("MVP 하이라이트")
                         }
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(!m.canReplay)
+                    }
                 }
             }
             .padding(6)
@@ -555,6 +578,35 @@ struct ArenaView: View {
         if let hist { applyHistory(hist) }
     }
 
+    private func historyHighlight(_ match: RankingAPI.PvpMatch) -> ArenaImpact? {
+        if let highlight = match.highlight, PetKind(rawValue: highlight.kind) != nil { return highlight }
+        guard match.canReplay else { return nil }
+        let team = match.iAmChallenger ? match.teamA : match.teamB
+        let opponent = match.iAmChallenger ? match.teamB : match.teamA
+        let result = BattleResult(winner: nil, rounds: match.events.count, log: match.events, effectEvents: match.effectEvents)
+        return ArenaHighlights.automatic(team: team, opponent: opponent, result: result, side: match.iAmChallenger ? .a : .b)
+    }
+
+    private func startCinematic(impact: ArenaImpact?, outcome: String, ratingDelta: Int?, automatic: Bool) {
+        matchCinematic = impact.map { ArenaCinematicPayload(impact: $0, result: outcome, ratingDelta: ratingDelta) }
+        autoHighlightPending = automatic && matchCinematic != nil
+    }
+
+    private func presentAutomaticHighlight() {
+        guard autoHighlightPending else { return }
+        autoHighlightPending = false
+        if autoHighlights && windowIsVisible && !showCareer && !showManualBattle && !showTypeHelp && !showAllEnhanceTargets && cinematic == nil {
+            cinematic = matchCinematic
+        }
+    }
+
+    private func loadMatchMilestone(matchId: String, owner: String, key: String) async {
+        guard let payload = matchCinematic,
+              let response = try? await RankingAPI.shared.fetchArenaCareer(deviceId: owner, hmacKeyBase64: key),
+              !Task.isCancelled, settings.rankingDeviceID == owner, matchCinematic?.id == payload.id else { return }
+        matchCinematic?.attachMilestone(from: response, matchId: matchId)
+    }
+
     /// 전적 항목 재생 — teamA=도전자(a), teamB=방어자(b). 승자 side는 내 관점(result)에서 역산.
     private func replayHistory(_ m: RankingAPI.PvpMatch) {
         guard m.canReplay else { return }
@@ -564,12 +616,14 @@ struct ArenaView: View {
         serverMaxHpB = Self.serverMaxHpDict(m.teamB, m.maxHpB)
         let w: BattleSide? = m.result == "draw" ? nil : ((m.result == "me") == m.iAmChallenger ? .a : .b)
         // 재생은 BattleReplayView가 result 변화를 감지해 자동 시작.
-        result = BattleResult(winner: w, rounds: m.events.count, log: m.events)
+        result = BattleResult(winner: w, rounds: m.events.count, log: m.events, effectEvents: m.effectEvents)
+        startCinematic(impact: historyHighlight(m), outcome: m.result, ratingDelta: m.ratingDelta, automatic: false)
     }
 
     private func doRankedChallenge() {
         guard rankedReady, canServerEnhance, let hmac = Keychain.loadRankingHmacKey() else { return }
         rankedError = nil; rankedResult = nil; result = nil
+        matchCinematic = nil; autoHighlightPending = false
         let dev = settings.rankingDeviceID
         let team = teamKinds.map { (kind: $0.rawValue, variant: battleVariant($0), progressUnits: 0.0) }
         rankedTask?.cancel()
@@ -587,7 +641,10 @@ struct ArenaView: View {
                 serverMaxHpA = Self.serverMaxHpDict(resp.myTeam, resp.maxHpA)   // 서버 실링 우선(버전 스큐 방지)
                 serverMaxHpB = Self.serverMaxHpDict(resp.oppTeam, resp.maxHpB)
                 let w: BattleSide? = resp.winner == "me" ? .a : (resp.winner == "opp" ? .b : nil)
-                result = BattleResult(winner: w, rounds: resp.rounds, log: resp.log)
+                let replay = BattleResult(winner: w, rounds: resp.rounds, log: resp.log, effectEvents: resp.effectEvents)
+                result = replay
+                startCinematic(impact: resp.highlight ?? ArenaHighlights.automatic(team: resp.myTeam, opponent: resp.oppTeam, result: replay),
+                               outcome: resp.winner, ratingDelta: resp.ratingDelta, automatic: true)
                 rankedResult = RankedResult(winner: resp.winner, ratingDelta: resp.ratingDelta,
                                             coinReward: resp.coinReward, opponentNickname: resp.opponentNickname)
                 pvpRating = resp.newRating
@@ -598,6 +655,7 @@ struct ArenaView: View {
                                            value: resp.ratingDelta))
                 // 승리 코인(로컬 경제) — 서버 금액을 로컬 원장에 크레딧(명명된 진입점, #166).
                 if resp.coinReward > 0 { CoinLedger.shared.creditBattleWin(resp.coinReward, winner: resp.winner) }
+                if let id = resp.matchId { await loadMatchMilestone(matchId: id, owner: dev, key: hmac) }
                 await loadRankedState()   // 랭킹·전적 갱신(새 매치 반영)
             } catch {
                 if Task.isCancelled { return }
@@ -761,8 +819,21 @@ struct ArenaView: View {
             // 공유 재생 컴포넌트(BattleReplayView) — 도장 관장 배틀과 동일 연출. 랭크전 결과 카드는
             // resultExtra로 주입(재생 완료 시 배너 아래 노출).
             BattleReplayView(aSnaps: aSnaps, bSnaps: bSnaps, result: r,
-                             serverMaxHpA: serverMaxHpA, serverMaxHpB: serverMaxHpB) {
-                if let rr = rankedResult { rankedResultCard(rr) }
+                             serverMaxHpA: serverMaxHpA, serverMaxHpB: serverMaxHpB,
+                             onPlaybackFinished: presentAutomaticHighlight) {
+                VStack(spacing: 6) {
+                    if let rr = rankedResult { rankedResultCard(rr) }
+                    if let payload = matchCinematic {
+                        HStack {
+                            Button { cinematic = payload } label: { Label("MVP 하이라이트", systemImage: "film") }
+                            if let milestone = payload.milestone {
+                                Button(milestone.title) {
+                                    var record = payload; record.mode = "record"; cinematic = record
+                                }
+                            }
+                        }.font(.caption)
+                    }
+                }
             }
         }
     }
@@ -875,7 +946,10 @@ struct ArenaView: View {
         aSnaps = aS; bSnaps = bS
         serverMaxHpA = nil; serverMaxHpB = nil    // 로컬 대전 — 같은 엔진이 시뮬하니 로컬 finalStats로 렌더(스큐 없음)
         // 재생은 BattleReplayView가 result 변화를 감지해 자동 시작.
-        result = BattleEngine.simulate(teamA: BattleTeam(aS), teamB: BattleTeam(bS), seed: .random(in: 1...UInt64.max))
+        let replay = BattleEngine.simulate(teamA: BattleTeam(aS), teamB: BattleTeam(bS), seed: .random(in: 1...UInt64.max))
+        result = replay
+        let outcome = replay.winner == .a ? "me" : replay.winner == .b ? "opp" : "draw"
+        startCinematic(impact: ArenaHighlights.automatic(team: aS, opponent: bS, result: replay), outcome: outcome, ratingDelta: nil, automatic: true)
     }
 
     /// 팀 총 전투력(시너지·강화 반영).

@@ -27,6 +27,12 @@ struct ManualBattleView: View {
     @State private var fastPlayback = false
     @State private var skipPlayback = false
     @State private var rankedConfirm = false
+    @State private var cinematic: ArenaCinematicPayload?
+    @State private var matchCinematic: ArenaCinematicPayload?
+    @State private var matchCinematicID: UUID?
+    @State private var manuallyOpenedMvpID: UUID?
+    @AppStorage(ArenaCinematicPayload.autoplayKey, store: AppEnv.defaults) private var autoHighlights = true
+    @AppStorage("settings.arena.lastManualMvp", store: AppEnv.defaults) private var lastManualMvp = ""
     private enum CommandMenu { case moves, party }
 
     var body: some View {
@@ -85,6 +91,7 @@ struct ManualBattleView: View {
             Button("도전") { session.startRemote(team: team, ranked: true) }
         } message: { Text("오늘 랭크전 1판이 소모되고(자동 랭크전과 합산), 승패에 따라 레이팅이 변동됩니다. 시작한 뒤 항복하거나 2시간 안에 끝내지 않으면 패배로 처리됩니다.") }
         .sheet(isPresented: $showRules) { rules }
+        .sheet(item: $cinematic) { ArenaCinematicSheet(payload: $0) }
         .task { if gym == nil { await session.refreshServer() } }
         .task(id: "\(automatic)-\(session.state?.revision ?? -1)-\(windowIsVisible)-\(pendingCommand != nil)-\(showRules)-\(session.busy)-\(session.hasPendingRequest)-\(animating)") {
             guard automatic, !animating, !session.busy, !session.hasPendingRequest, windowIsVisible, pendingCommand == nil, !showRules, let state = session.state, !state.finished else { return }
@@ -347,6 +354,19 @@ struct ManualBattleView: View {
             else {
                 Text(recordStatus(state)).font(.caption).foregroundStyle(.secondary)
             }
+            if gym == nil, let highlight = ArenaHighlights.manual(state) {
+                HStack {
+                    Button {
+                        manuallyOpenedMvpID = state.id
+                        cinematic = matchCinematicID == state.id ? (matchCinematic ?? manualPayload(state, highlight: highlight)) : manualPayload(state, highlight: highlight)
+                    } label: {
+                        Label("MVP 하이라이트", systemImage: "film")
+                    }
+                    if matchCinematicID == state.id, let payload = matchCinematic, let milestone = payload.milestone {
+                        Button(milestone.title) { var record = payload; record.mode = "record"; cinematic = record }
+                    }
+                }.font(.caption).task(id: state.id) { await prepareManualHighlight(state, highlight: highlight) }
+            }
             HStack {
                 if !session.isRemote && gym == nil { Button("같은 조건 재도전") { automatic = false; session.replaySameConditions() } }
                 Button(gym == nil ? "편성으로 돌아가기" : "다시 도전") { automatic = false; session.discard() }
@@ -362,6 +382,27 @@ struct ManualBattleView: View {
                     .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
             }
         }
+    }
+
+    private func manualPayload(_ state: ManualBattleState, highlight: ArenaImpact) -> ArenaCinematicPayload {
+        let outcome = state.outcome?.winner == 0 ? "me" : state.outcome?.winner == 1 ? "opp" : "draw"
+        return ArenaCinematicPayload(impact: highlight, result: outcome, ratingDelta: session.rankedRating?.delta)
+    }
+
+    @MainActor
+    private func prepareManualHighlight(_ state: ManualBattleState, highlight: ArenaImpact) async {
+        let id = state.id.uuidString
+        let shouldAutoPlay = lastManualMvp != id && autoHighlights
+        lastManualMvp = id
+        var payload = manualPayload(state, highlight: highlight)
+        matchCinematic = payload; matchCinematicID = state.id
+        if session.isRanked, let key = Keychain.loadRankingHmacKey(),
+           let career = try? await RankingAPI.shared.fetchArenaCareer(deviceId: Settings.shared.rankingDeviceID, hmacKeyBase64: key) {
+            payload.attachMilestone(from: career, battleId: id)
+        }
+        guard !Task.isCancelled, session.state?.id == state.id else { return }
+        matchCinematic = payload
+        if shouldAutoPlay && autoHighlights && windowIsVisible && !showRules && cinematic == nil && manuallyOpenedMvpID != state.id { cinematic = payload }
     }
 
     /// 수동 랭크전 정산 카드 — 서버가 확정한 값만 보여준다.
