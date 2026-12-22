@@ -26,7 +26,7 @@ struct ManualAchievementShelf: View {
     var body: some View {
         DisclosureGroup("전투 업적 · \(ManualAchievement.allCases.filter { progress.contains($0) }.count)/8", isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("공식 업적은 보유 정보가 검증된 서버 경기에서 적립됩니다. 연습 달성은 칭호를 해금하지 않습니다.")
+                Text("공식 업적은 서버가 결과를 확정한 수동 경기에서 적립됩니다. 연습 달성은 칭호를 해금하지 않습니다.")
                     .font(.caption2).foregroundStyle(.secondary)
                 ForEach(ManualAchievement.allCases) { achievement in
                     let unlocked = progress.contains(achievement)

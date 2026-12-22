@@ -2,7 +2,7 @@ import { getDb } from "../_shared/db.ts";
 import { handleOptions, jsonResponse, errorResponse } from "../_shared/cors.ts";
 import { verifyHmac } from "../_shared/hmac.ts";
 import { isValidUUID } from "../_shared/validation.ts";
-import { makeBattle, publicState, submit, State, Command, Branch } from "../_shared/manual_battle.ts";
+import { makeOfficialBattle, publicState, submit, State, Command, Branch } from "../_shared/manual_battle.ts";
 import { BattlePetSnapshot } from "../_shared/battle_engine.ts";
 import { RATING_K, DAILY_RANK_LIMIT, WIN_COIN_BASE } from "../_shared/pvp_policy.ts";
 import { incompatiblePetRosterResponse } from "../_shared/pet_roster.ts";
@@ -124,22 +124,16 @@ Deno.serve(async req => {
       }
       if (!candidates.length) candidates = await loadPool(null);
       if (!candidates.length) return errorResponse(409, "no_opponent");
-      const [enhancements, verified] = await Promise.all([
-        db.from("pet_enhancements").select("kind,level").eq("device_id", p.deviceId),
-        db.from("manual_verified_pets").select("kind,variant,progress_units,verified_at").eq("device_id", p.deviceId),
-      ]);
-      if (enhancements.error || verified.error) return errorResponse(500, "ownership_read_failed");
-      const levels = new Map((enhancements.data ?? []).map(r => [r.kind, Number(r.level)]));
+      const { data: enhancements, error: enhancementError } = await db.from("pet_enhancements")
+        .select("kind,level").eq("device_id", p.deviceId);
+      if (enhancementError) return errorResponse(500, "enh_read_failed");
+      const levels = new Map((enhancements ?? []).map(r => [r.kind, Number(r.level)]));
       const team: BattlePetSnapshot[] = registered.team_json.map((m: BattlePetSnapshot) => ({ ...m, enhanceLevel: levels.get(m.kind) ?? 0 }));
-      // Every member must be verified: one verified rainbow alongside forged teammates must not earn medals.
-      const allVerified = team.every(pet => (verified.data ?? []).some(v => v.kind === pet.kind && v.variant >= pet.variant && v.progress_units >= pet.progressUnits));
-      const eligible = allVerified ? team.filter(p => p.variant === 4).map(p => p.kind) : [];
       const seed = crypto.getRandomValues(new BigUint64Array(1))[0] || 1n;
       const picked = candidates[crypto.getRandomValues(new Uint32Array(1))[0] % candidates.length];
       const rosterError = incompatiblePetRosterResponse(req, [...team, ...picked.team_json].map(pet => pet.kind));
       if (rosterError) return rosterError;
-      const state = makeBattle(team, picked.team_json, seed, crypto.randomUUID(), branches);
-      state.achievementsEligible = allVerified;
+      const { state, eligibleKinds: eligible } = makeOfficialBattle(team, picked.team_json, seed, crypto.randomUUID(), branches);
       const common = { p_id: state.id, p_device: p.deviceId, p_tenant: tenant,
         p_request: p.requestId, p_fingerprint: hash, p_state: state, p_eligible: eligible };
       // 랭크전은 일일 판수(자동 랭크전과 합산) 선점까지 한 트랜잭션에서 처리한다.

@@ -51,4 +51,29 @@ final class GymBattleSizeProbe: XCTestCase {
                           + "시트 minHeight(\(sheetMinHeight))를 넘겨 아래가 잘릴 수 있다. "
                           + "의도한 변경이면 baselineNeeded를 새 실측값으로 갱신할 것.")
     }
+
+    func testActionStatusHeightStaysFixedAsEffectsAndQuipsAppear() throws {
+        let a = [BattlePetSnapshot(kind: .fox)]
+        let b = [BattlePetSnapshot(kind: .goblin)]
+        let simple = BattleEvent(round: 1, attacker: .a, attackerKind: .fox, defenderKind: .goblin,
+            move: "basic", damage: 10, effectiveness: 1, collectionMult: 1, quip: nil, parried: false,
+            defenderFainted: false)
+        var detailed = simple
+        detailed.round = 2
+        detailed.effectiveness = 2
+        detailed.quip = "효과와 대사가 동시에 표시되는 긴 문장입니다. " + String(repeating: "추가 전투 설명 ", count: 12)
+        let result = BattleResult(winner: .a, rounds: 2, log: [simple, detailed], effectEvents: [
+            EffectEvent(at: 2, side: .b, petKind: .goblin, kind: "grant", effectId: "rate_limited", hpDelta: nil, fainted: nil),
+            EffectEvent(at: 2, side: .a, petKind: .fox, kind: "heal", effectId: nil, hpDelta: 10, fainted: nil)
+        ])
+        let replay = BattleReplayView(aSnaps: a, bSnaps: b, result: result) { EmptyView() }
+        for width in [contentWidth, CGFloat(528)] {
+            let heights = [nil, simple, detailed].map { event in
+                ImageRenderer(content: replay.actionStatus(event).frame(width: width)).nsImage?.size.height ?? 0
+            }
+            XCTAssertGreaterThan(heights[0], 0)
+            XCTAssertEqual(heights[0], heights[1], accuracy: 0.5, "첫 공격에서 높이가 달라짐")
+            XCTAssertEqual(heights[1], heights[2], accuracy: 0.5, "효과·대사·줄바꿈으로 높이가 달라짐")
+        }
+    }
 }

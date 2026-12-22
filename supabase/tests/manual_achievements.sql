@@ -32,7 +32,7 @@ BEGIN
         repeated := public.manual_arena_commit(battle, owner_id, 'public', request, 'command', 0, state, '{"ok":false}');
         ASSERT result = repeated;
         IF i = 1 THEN
-            ASSERT NOT EXISTS (SELECT 1 FROM public.manual_achievements WHERE device_id = owner_id), 'unverified team cannot earn achievements';
+            ASSERT NOT EXISTS (SELECT 1 FROM public.manual_achievements WHERE device_id = owner_id), 'ineligible legacy battle cannot earn achievements';
         ELSIF i = 2 THEN
             SELECT progress INTO grade FROM public.manual_achievements WHERE device_id = owner_id AND achievement_id = 'type_expert';
             ASSERT grade = 5, 'duplicate request cannot double type KOs';
@@ -45,7 +45,7 @@ BEGIN
     ASSERT (SELECT count(*) FROM public.manual_achievement_receipts WHERE device_id = owner_id) = 2;
     ASSERT (SELECT wins FROM public.manual_pet_mastery WHERE device_id = owner_id AND kind = 'fox') = 2;
 
-    -- A fully verified non-rainbow team can earn trainer achievements without any eligible rainbow pets.
+    -- A non-rainbow server battle can earn trainer achievements without any eligible rainbow pets.
     owner_id := '00000000-0000-0000-0000-000000000004'; battle := gen_random_uuid();
     state := jsonb_build_object('id', battle, 'rulesVersion', 1, 'revision', 0, 'achievementsEligible', true);
     PERFORM public.manual_arena_start(battle, owner_id, 'public', gen_random_uuid(), 'start', state, '{}');

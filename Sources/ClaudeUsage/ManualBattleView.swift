@@ -48,7 +48,7 @@ struct ManualBattleView: View {
                             Text("수동 랭크전 · 승패가 레이팅에 반영됩니다. 항복하거나 2시간 안에 끝내지 않으면 패배로 처리됩니다.")
                                 .font(.caption2).foregroundStyle(.orange)
                         }
-                        Text(session.state?.achievementsEligible == true ? "서버 검증 대전 · 공식 업적과 레인보우 숙련 기록 적립" : "서버 대전 · 보유 정보 검증 전으로 공식 업적·훈장 미적립")
+                        Text(session.state?.achievementsEligible == true ? "서버 대전 · 공식 업적과 레인보우 숙련 기록 적립 대상" : "서버 대전 · 해당 경기는 공식 업적·훈장 적립 대상에서 제외됩니다.")
                             .font(.caption2).foregroundStyle(.secondary)
                         Button("서버 상태 새로고침") { Task { await session.refreshServer() } }.font(.caption).disabled(session.busy)
                     }
@@ -330,6 +330,12 @@ struct ManualBattleView: View {
         }
     }
 
+    private func recordStatus(_ state: ManualBattleState) -> String {
+        guard session.isRemote else { return "연습 기록 · 공식 숙련 훈장 미적립" }
+        guard state.achievementsEligible == true else { return "공식 업적·훈장 미적립" }
+        return session.eligibleKinds.isEmpty ? "공식 전투 업적은 서버에서 확정됩니다" : "공식 업적과 숙련 기록은 서버에서 확정됩니다"
+    }
+
     private func result(_ state: ManualBattleState) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(state.outcome?.winner == 0 ? "승리!" : (state.outcome?.winner == 1 ? "다음에는 다른 작전으로" : "무승부"))
@@ -339,8 +345,7 @@ struct ManualBattleView: View {
             if let gym { gym.resultCard(state) }
             else if session.isRanked { rankedResult(state) }
             else {
-                Text(session.isRemote ? (session.eligibleKinds.isEmpty ? "보유 검증 전 · 공식 훈장 미적립" : "공식 숙련 기록은 서버에서 확정됩니다") : "연습 기록 · 공식 숙련 훈장 미적립")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(recordStatus(state)).font(.caption).foregroundStyle(.secondary)
             }
             HStack {
                 if !session.isRemote && gym == nil { Button("같은 조건 재도전") { automatic = false; session.replaySameConditions() } }

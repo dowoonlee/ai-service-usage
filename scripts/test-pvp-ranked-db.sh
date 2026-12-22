@@ -67,8 +67,41 @@ db_psql -f supabase/migrations/20261025073446_manual_arena_sessions.sql >/dev/nu
 db_psql -f supabase/migrations/20261025084647_manual_arena_achievements.sql >/dev/null
 db_psql -f supabase/migrations/20261208000000_pvp_season_full_reset.sql >/dev/null
 db_psql -f supabase/migrations/20261208010000_manual_arena_ranked.sql >/dev/null
+db_psql -f supabase/migrations/20261222061012_pvp_atomic_match_settlement.sql >/dev/null
 db_psql -f supabase/tests/pvp_ranked.sql
+db_psql -f supabase/tests/pvp_atomic_match.sql
 # 기존 수동전 회귀 — 재정의한 start/commit 이 원래 계약을 그대로 지키는지.
 db_psql -c "INSERT INTO public.users(device_id, tenant_id) VALUES ('00000000-0000-0000-0000-000000000001', 'public')" >/dev/null
 db_psql -f supabase/tests/manual_arena.sql
 db_psql -f supabase/tests/manual_achievements.sql
+# Two simultaneous wins against an opponent with only 5 rating must transfer exactly 5 total.
+# Register the opponent team during settlement to check that the cached rating cannot go stale.
+db_psql >/dev/null <<'SQL'
+INSERT INTO public.users(device_id, tenant_id) VALUES ('00000000-0000-0000-0000-0000000000c1', 'public'),
+    ('00000000-0000-0000-0000-0000000000c2', 'public'), ('00000000-0000-0000-0000-0000000000c3', 'public');
+INSERT INTO public.pvp_ratings(device_id, tenant_id, rating)
+    SELECT device_id, 'public', 5 FROM public.users WHERE device_id::text LIKE '00000000-0000-0000-0000-0000000000c%';
+INSERT INTO public.pvp_teams(device_id, tenant_id, team_json, power, rating)
+    SELECT device_id, 'public', '[]', 1, 5 FROM public.users WHERE device_id::text LIKE '00000000-0000-0000-0000-0000000000c%';
+SQL
+for challenger in 1 2; do
+    db_psql -c "SET ROLE service_role; SELECT public.pvp_settle_match(gen_random_uuid(), '00000000-0000-0000-0000-0000000000c${challenger}', '00000000-0000-0000-0000-0000000000c3', 'public', '00000000-0000-0000-0000-0000000000c${challenger}', ${challenger}, '{}', 24, '2026-12-22', 10)" >"$test_dir/concurrent${challenger}.log" 2>&1 &
+    if [ "$challenger" = 1 ]; then first_match_pid=$!; else second_match_pid=$!; fi
+done
+db_psql -c "SET ROLE service_role; SELECT public.pvp_store_team('00000000-0000-0000-0000-0000000000c3', 'public', '[]', 2)" >"$test_dir/concurrent-team.log" 2>&1 &
+team_pid=$!
+wait "$first_match_pid" || { cat "$test_dir/concurrent1.log"; exit 1; }
+wait "$second_match_pid" || { cat "$test_dir/concurrent2.log"; exit 1; }
+wait "$team_pid" || { cat "$test_dir/concurrent-team.log"; exit 1; }
+db_psql <<'SQL'
+DO $$ BEGIN
+    ASSERT (SELECT sum(rating) FROM public.pvp_ratings WHERE device_id::text LIKE '00000000-0000-0000-0000-0000000000c%') = 15;
+    ASSERT (SELECT rating FROM public.pvp_ratings WHERE device_id = '00000000-0000-0000-0000-0000000000c3') = 0;
+    ASSERT (SELECT sum(challenger_delta) FROM public.pvp_matches WHERE defender = '00000000-0000-0000-0000-0000000000c3') = 5;
+    ASSERT (SELECT count(*) FROM public.pvp_matches WHERE defender = '00000000-0000-0000-0000-0000000000c3') = 2;
+    ASSERT (SELECT power FROM public.pvp_teams WHERE device_id = '00000000-0000-0000-0000-0000000000c3') = 2;
+    ASSERT NOT EXISTS (SELECT 1 FROM public.pvp_teams t JOIN public.pvp_ratings r USING(device_id)
+        WHERE t.device_id::text LIKE '00000000-0000-0000-0000-0000000000c%' AND t.rating <> r.rating);
+END $$;
+SQL
+echo 'concurrent automatic settlement test passed'

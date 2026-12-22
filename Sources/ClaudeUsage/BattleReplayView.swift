@@ -2,7 +2,7 @@ import SwiftUI
 
 // 배틀 재생 공유 컴포넌트 — 아레나(연습·랭크전)와 도장 관장 배틀이 **동일 코드**로 사용한다.
 // `BattleResult`(확정 로그) + 양 팀 스냅샷을 받아 ①상단 파티 아이콘 ②공유 스테이지(펫·HP박스·lunge/flash·
-// 궁극기 컷인/VFX·대사) ③현재 액션 라인 ④컨트롤(속도/건너뛰기/다시재생/전체로그)을 자체 재생한다.
+// 궁극기 컷인/VFX·대사) ③컨트롤(속도/건너뛰기/다시재생/전체로그) ④현재 액션 라인을 자체 재생한다.
 // 재생 진행·애니메이션 상태는 전부 내부 @State — 호스트는 result/teams만 주입하고, 결과 배너 아래에
 // 붙일 추가 콘텐츠(랭크전 카드·관장 보상 카드 등)만 `resultExtra`로 넘긴다.
 //
@@ -82,8 +82,8 @@ struct BattleReplayView<Extra: View>: View {
             partyRow(hp: hp, aKinds: aKinds, bKinds: bKinds, aActive: aActive, bActive: bActive)
             battleStage(hp: hp, charge: charge, fx: fx, aActive: aActive, bActive: bActive, current: current)
                 .overlay { if done { resultBanner(result.winner) } }
-            currentActionLine(current)
             controls(total: log.count)
+            actionStatus(current)
             if showFullLog { fullLog(log) }
             if done { resultExtra() }
         }
@@ -343,13 +343,15 @@ struct BattleReplayView<Extra: View>: View {
 
     private func controls(total: Int) -> some View {
         HStack(spacing: 12) {
-            if playbackStep < total {
-                Button { skipToEnd() } label: { Label("건너뛰기", systemImage: "forward.end.fill").font(.system(size: 10)) }
-                    .buttonStyle(.plain).foregroundStyle(.tint)
-            } else {
-                Button { replay() } label: { Label("다시 재생", systemImage: "arrow.counterclockwise").font(.system(size: 10)) }
-                    .buttonStyle(.plain).foregroundStyle(.tint)
-            }
+            Button {
+                if playbackStep < total { skipToEnd() }
+                else { replay() }
+            } label: {
+                Label(playbackStep < total ? "건너뛰기" : "다시 재생",
+                      systemImage: playbackStep < total ? "forward.end.fill" : "arrow.counterclockwise")
+                    .font(.system(size: 10))
+                    .frame(width: 72, alignment: .leading)
+            }.buttonStyle(.plain).foregroundStyle(.tint)
             // 재생 속도 — 진행 중 변경 시 남은 로그를 새 속도로 이어 재생.
             Picker("", selection: $speed) {
                 Text("1×").tag(1.0); Text("2×").tag(2.0); Text("4×").tag(4.0)
@@ -376,6 +378,21 @@ struct BattleReplayView<Extra: View>: View {
         return tags.joined(separator: " ")
     }
 
+    /// 재생 중 효과·대사가 추가되거나 줄바꿈되어도 전체 재생 뷰 높이가 변하지 않는다.
+    /// 좁은 창에서 설명이 길어지면 이 영역 안에서 스크롤해 확인할 수 있다.
+    func actionStatus(_ event: BattleEvent?) -> some View {
+        let message = currentActionLine(event)
+        return ViewThatFits(in: .vertical) {
+            VStack { message }.fixedSize(horizontal: false, vertical: true)
+            ScrollView(.vertical) {
+                message.fixedSize(horizontal: false, vertical: true)
+            }
+            .id("action-scroll-\(event?.round ?? 0)")
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 58, alignment: .top)
+    }
+
     @ViewBuilder
     private func currentActionLine(_ e: BattleEvent?) -> some View {
         if let e {
@@ -397,7 +414,7 @@ struct BattleReplayView<Extra: View>: View {
                     Text(fxLine).font(.system(size: 10, weight: .semibold)).foregroundStyle(.orange)
                 }
             }
-            .frame(maxWidth: .infinity).id(playbackStep).transition(.opacity)
+            .frame(maxWidth: .infinity).id(e.round).transition(.opacity)
         } else {
             Text("전투 시작…").font(.system(size: 10)).foregroundStyle(.secondary)
         }

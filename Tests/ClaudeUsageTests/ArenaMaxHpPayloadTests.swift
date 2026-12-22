@@ -50,6 +50,24 @@ final class ArenaMaxHpPayloadTests: XCTestCase {
         XCTAssertEqual(m2.maxHpA, [200]); XCTAssertEqual(m2.maxHpB, [190])
     }
 
+    func testHistorySummaryPreservesResultAndDisablesReplay() throws {
+        let json = """
+        {"matches":[
+          {"id":"old","createdAt":"2026-12-01T00:00:00Z","iAmChallenger":true,"opponentNickname":"T",
+           "result":"me","ratingDelta":5,"teamA":[],"teamB":[],"events":[]},
+          {"id":"future","createdAt":"2026-12-02T00:00:00Z","iAmChallenger":false,"opponentNickname":"T",
+           "result":"opp","ratingDelta":-3,"teamA":[],"teamB":[],"events":[],"replayUnavailable":true},
+          {"id":"manual","createdAt":"2026-12-03T00:00:00Z","iAmChallenger":true,"opponentNickname":"T",
+           "result":"me","ratingDelta":7,"teamA":[],"teamB":[],"events":[],"manual":true}
+        ],"omittedMatches":0}
+        """.data(using: .utf8)!
+        let response = try JSONDecoder().decode(RankingAPI.PvpHistoryResponse.self, from: json)
+        XCTAssertEqual(response.matches.map(\.canReplay), [true, false, false])
+        XCTAssertEqual(response.matches[1].ratingDelta, -3)
+        XCTAssertEqual(response.matches[1].result, "opp")
+        XCTAssertEqual(response.omittedMatches, 0)
+    }
+
     // serverMaxHpDict: nil 배열/길이 불일치 → nil(로컬 폴백), 일치 → kind→maxHP 매핑.
     func testServerMaxHpDictFallbackAndMapping() {
         let snaps = [BattlePetSnapshot(kind: .fox), BattlePetSnapshot(kind: .wolf)]

@@ -1056,6 +1056,7 @@ actor RankingAPI {
             case .pvpError(let code):
                 switch code {
                 case "daily_limit":       return "오늘 랭크전 횟수를 모두 사용했습니다 (10판)."
+                case "match_settlement_failed": return "랭크전 정산에 문제가 생겼습니다. 전적을 확인한 뒤 다시 시도해 주세요."
                 case "no_team":           return "먼저 배틀 팀을 등록하세요."
                 case "no_opponent":       return "지금은 맞붙을 상대가 없습니다. 잠시 후 다시 시도하세요."
                 case "duplicate_kind":    return "같은 펫을 중복 편성할 수 없습니다."
@@ -2048,8 +2049,9 @@ actor RankingAPI {
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         req.setValue("Bearer \(anon)", forHTTPHeaderField: "Authorization")
         req.setValue(anon, forHTTPHeaderField: "apikey")
-        if path == "pvp-challenge" || path == "manual-arena" {
-            req.setValue("aiusage-pet-roster=\(PetKind.allCases.count)", forHTTPHeaderField: "X-Client-Info")
+        if path == "pvp-challenge" || path == "manual-arena" || path == "pvp-history" {
+            let historyCapability = path == "pvp-history" ? ";history-summary=1" : ""
+            req.setValue("aiusage-pet-roster=\(PetKind.allCases.count)\(historyCapability)", forHTTPHeaderField: "X-Client-Info")
         }
 
         let enc = JSONEncoder()
@@ -2445,8 +2447,13 @@ actor RankingAPI {
         let teamA: [BattlePetSnapshot]; let teamB: [BattlePetSnapshot]; let events: [BattleEvent]
         var manual: Bool? = nil                  // 수동 랭크전 — 자동전 재생 로그가 없다.
         let maxHpA: [Int]?; let maxHpB: [Int]?   // 서버 HP 실링(저장 로그). 구 로그엔 없어 Optional → 로컬 폴백.
+        var replayUnavailable: Bool? = nil
+        var canReplay: Bool { manual != true && replayUnavailable != true }
     }
-    struct PvpHistoryResponse: Decodable, Sendable { let matches: [PvpMatch] }
+    struct PvpHistoryResponse: Decodable, Sendable {
+        let matches: [PvpMatch]
+        var omittedMatches: Int? = nil
+    }
 
     func fetchPvpLeaderboard(deviceId: String, hmacKeyBase64: String) async throws -> PvpLeaderboardResponse {
         let payload = PvPChallengePayload(action: "leaderboard", deviceId: deviceId, ts: Int64(Date().timeIntervalSince1970))
@@ -2552,7 +2559,7 @@ actor RankingAPI {
     /// 아레나 랭크전(pvp-*) 전용 error 코드 — 전역 409 오매핑 방지.
     private static let pvpErrorCodes: Set<String> = [
         "daily_limit", "no_team", "no_opponent", "duplicate_kind",
-        "invalid_team", "invalid_team_size",
+        "invalid_team", "invalid_team_size", "match_settlement_failed",
     ]
 
     private func validateHTTPStatus(data: Data, response: URLResponse) throws {

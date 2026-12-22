@@ -1,4 +1,4 @@
-import { makeBattle, legalCommands, chooseAI, submit, resolve, ultimate, publicState, masteryAwards, State, Command } from "./manual_battle.ts";
+import { makeBattle, makeOfficialBattle, legalCommands, chooseAI, submit, resolve, ultimate, publicState, masteryAwards, State, Command } from "./manual_battle.ts";
 import { RARITY } from "./pet_meta_gen.ts";
 import { battleTypeOf } from "./pvp_policy.ts";
 
@@ -38,13 +38,29 @@ Deno.test("invalid commands and forged payloads cannot advance a battle", () => 
     assertThrows(() => submit(s, command as Command)); assertEquals(s, initial);
   }
 });
-Deno.test("official medals require verified rainbow participation and a completed victory", () => {
+Deno.test("official medals require eligible rainbow participation and a completed victory", () => {
   const s = makeBattle(team, [...team].reverse(), 111n, "test");
   s.outcome = { winner: 0, reason: "knockout" };
   s.teams[0].fighters[0].participated = true; s.teams[0].fighters[0].ultimateUsed = true;
   assertEquals(masteryAwards(s, []), []);
   assertEquals(masteryAwards(s, ["fox", "warrior"]), [{ kind: "fox", branch: "original" }]);
   s.outcome.reason = "surrender"; assertEquals(masteryAwards(s, ["fox"]), []);
+});
+
+Deno.test("server starts award-ready battles without local ownership proof", () => {
+  const fullTeam = [...team, ...["wolf", "rabbit"].map(kind => ({ kind, variant: 0, enhanceLevel: 0, progressUnits: 0 }))];
+  const opponent = [...fullTeam].reverse();
+  const { state, eligibleKinds } = makeOfficialBattle(fullTeam, opponent, 42n, "official");
+  assertEquals(state.achievementsEligible, true);
+  assertEquals(eligibleKinds, ["fox", "warrior", "scrapBot"]);
+  assertEquals(publicState(state).achievementsEligible, true);
+  assertEquals(makeBattle(fullTeam, opponent, 42n, "practice").achievementsEligible, undefined);
+  const normal = fullTeam.map(pet => ({ ...pet, variant: 0 }));
+  const normalBattle = makeOfficialBattle(normal, opponent, 43n, "normal");
+  assertEquals(normalBattle.eligibleKinds, []);
+  assertEquals(normalBattle.state.achievementsEligible, true);
+  assertThrows(() => makeOfficialBattle(team, team, 42n, "short"));
+  assertThrows(() => makeOfficialBattle(fullTeam.map(p => ({ ...p, variant: 99 })), opponent, 42n, "invalid"));
 });
 
 Deno.test("checkpoint achievement evidence counts actual healed allies, not merely targets", () => {

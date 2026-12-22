@@ -50,11 +50,14 @@ Deno.serve(async (req: Request) => {
   const seen = new Set<string>();
   for (const m of raw as Record<string, unknown>[]) {
     const kind = String(m?.kind ?? "");
-    if (!(kind in RARITY)) return errorResponse(400, "invalid_kind");
+    if (!Object.hasOwn(RARITY, kind)) return errorResponse(400, "invalid_kind");
     if (seen.has(kind)) return errorResponse(400, "duplicate_kind");   // 종 유니크
     seen.add(kind);
-    const variant = Math.min(4, Math.max(0, Math.floor(Number(m?.variant ?? 0))));
-    const progressUnits = Math.min(OVERFLOW_START_UNITS, Math.max(0, Number(m?.progressUnits ?? 0)));
+    const rawVariant = Number(m?.variant ?? 0);
+    const rawProgress = Number(m?.progressUnits ?? 0);
+    if (!Number.isFinite(rawVariant) || !Number.isFinite(rawProgress)) return errorResponse(400, "invalid_team");
+    const variant = Math.min(4, Math.max(0, Math.floor(rawVariant)));
+    const progressUnits = Math.min(OVERFLOW_START_UNITS, Math.max(0, rawProgress));
     members.push({ kind, variant, progressUnits });
   }
 
@@ -89,24 +92,11 @@ Deno.serve(async (req: Request) => {
   }, 0);
 
   const tenant = (user.tenant_id as string) ?? "public";
-  const nowIso = new Date().toISOString();
-
-  // 현재 레이팅(있으면 유지, 없으면 1000) — pvp_teams.rating 캐시에 미러.
-  const { data: rateRow } = await db
-    .from("pvp_ratings").select("rating").eq("device_id", p.deviceId).maybeSingle();
-  const rating = rateRow ? Number(rateRow.rating) : 1000;
-
-  // pvp_ratings 행 보장(신규면 1000).
-  if (!rateRow) {
-    await db.from("pvp_ratings").insert({ device_id: p.deviceId, tenant_id: tenant, rating: 1000 });
-  }
-
-  // pvp_teams upsert.
-  const { error: upErr } = await db.from("pvp_teams").upsert({
-    device_id: p.deviceId, tenant_id: tenant,
-    team_json: snapshot, power, rating, updated_at: nowIso,
+  // 팀과 레이팅 캐시를 같은 트랜잭션에서 저장한다. 정산과 같은 레이팅 행 잠금을 사용한다.
+  const { data: rating, error: upErr } = await db.rpc("pvp_store_team", {
+    p_device: p.deviceId, p_tenant: tenant, p_team: snapshot, p_power: power,
   });
-  if (upErr) { console.error("pvp_teams upsert failed", upErr); return errorResponse(500, "register_failed"); }
+  if (upErr || rating == null) { console.error("pvp_store_team failed", upErr?.code); return errorResponse(500, "register_failed"); }
 
   return jsonResponse({ power, rating, teamSize: snapshot.length });
 });

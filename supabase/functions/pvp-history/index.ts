@@ -7,6 +7,7 @@ import { jsonResponse, errorResponse, handleOptions } from "../_shared/cors.ts";
 import { getDb } from "../_shared/db.ts";
 import { verifyHmac } from "../_shared/hmac.ts";
 import { isValidUUID } from "../_shared/validation.ts";
+import { historyReplay } from "../_shared/pet_roster.ts";
 
 interface HistPayload { action: string; deviceId: string; ts: number; }
 
@@ -57,28 +58,26 @@ Deno.serve(async (req: Request) => {
     for (const u of us ?? []) nickById.set(u.device_id as string, (u.nickname as string) ?? "익명");
   }
 
-  const items = rows.map((r) => {
+  const items = rows.flatMap((r) => {
     const iAmChallenger = (r.challenger as string) === me;
     const opponent = iAmChallenger ? (r.defender as string) : (r.challenger as string);
     const winner = r.winner as string | null;
     const result = winner === me ? "me" : (winner === null ? "draw" : "opp");
     const ratingDelta = iAmChallenger ? Number(r.challenger_delta ?? 0) : Number(r.defender_delta ?? 0);
     const lj = (r.log_json ?? {}) as Record<string, unknown>;
-    return {
+    const replay = historyReplay(req, lj);
+    if (!replay) return [];
+    return [{
       id: r.id as string,
       createdAt: r.created_at as string,
       iAmChallenger,
       opponentNickname: nickById.get(opponent) ?? "익명",
       result,                      // "me" | "opp" | "draw"
       ratingDelta,
-      teamA: lj.teamA ?? [],       // 도전자 팀
-      teamB: lj.teamB ?? [],       // 방어자 팀
-      events: lj.events ?? [],
-      manual: lj.manual === true,  // 수동 랭크전 — 자동전 재생 로그가 없다(events 빈 배열).
-      maxHpA: lj.maxHpA ?? null,   // HP 실링(신규 로그만). 구 로그엔 없어 클라가 로컬 폴백.
-      maxHpB: lj.maxHpB ?? null,
-    };
+      ...replay,
+      manual: lj.manual === true,
+    }];
   });
 
-  return jsonResponse({ matches: items });
+  return jsonResponse({ matches: items, omittedMatches: rows.length - items.length });
 });

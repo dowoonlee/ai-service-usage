@@ -85,6 +85,7 @@ struct ArenaView: View {
 
     enum Destination { case arena, enhance, team, history }
     @State private var historyStatus = "전적을 확인하고 있습니다…"
+    @State private var historyOmitted = 0
     let destination: Destination
     init(destination: Destination = .arena, initialPet: PetKind? = nil) {
         _enhanceKind = State(initialValue: initialPet)
@@ -478,16 +479,24 @@ struct ArenaView: View {
         guard canServerEnhance, let key = Keychain.loadRankingHmacKey() else { return }
         do {
             let response = try await RankingAPI.shared.fetchPvpHistory(deviceId: settings.rankingDeviceID, hmacKeyBase64: key)
-            history = response.matches
-            historyStatus = "아직 랭크전 전적이 없습니다."
+            applyHistory(response)
         } catch {
             historyStatus = error.friendlyDescription
         }
     }
 
+    private func applyHistory(_ response: RankingAPI.PvpHistoryResponse) {
+        history = response.matches
+        historyOmitted = response.omittedMatches ?? 0
+        historyStatus = historyOmitted > 0 ? "신규 펫이 포함된 전적을 보려면 앱을 업데이트해 주세요." : "아직 랭크전 전적이 없습니다."
+    }
+
     private var rankedHistoryView: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("최근 전적").font(.system(size: 12, weight: .semibold))
+            if historyOmitted > 0 {
+                Text("최신 앱에서 확인할 수 있는 전적 \(historyOmitted)건이 있습니다.").font(.caption2).foregroundStyle(.secondary)
+            }
             VStack(spacing: 1) {
                 ForEach(Array(history.prefix(10).enumerated()), id: \.offset) { _, m in
                     let icon = m.result == "me" ? "✅" : (m.result == "opp" ? "❌" : "🤝")
@@ -501,16 +510,18 @@ struct ArenaView: View {
                                     .padding(.horizontal, 4).padding(.vertical, 1)
                                     .background(Capsule().fill(Color.secondary.opacity(0.15)))
                             }
+                            if m.replayUnavailable == true {
+                                Text("재생하려면 업데이트").font(.system(size: 8)).foregroundStyle(.secondary)
+                            }
                             Spacer()
                             Text("\(m.ratingDelta > 0 ? "+" : "")\(m.ratingDelta)")
                                 .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(dcolor)
-                            // 수동전은 자동전 재생 로그가 없다 — 재생 버튼을 숨기고 눌러도 반응하지 않는다.
                             Image(systemName: "play.circle").font(.system(size: 11)).foregroundStyle(.tint)
-                                .opacity(m.manual == true ? 0 : 1)
+                                .opacity(m.canReplay ? 1 : 0)
                         }
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .contentShape(Rectangle())
-                    }.buttonStyle(.plain).disabled(m.manual == true)
+                    }.buttonStyle(.plain).disabled(!m.canReplay)
                 }
             }
             .padding(6)
@@ -541,11 +552,12 @@ struct ArenaView: View {
             if let rank = lb.myRank { settings.pvpBestRank = min(settings.pvpBestRank, rank) }
             lastSeason = lb.lastSeason
         }
-        if let hist { history = hist.matches }
+        if let hist { applyHistory(hist) }
     }
 
     /// 전적 항목 재생 — teamA=도전자(a), teamB=방어자(b). 승자 side는 내 관점(result)에서 역산.
     private func replayHistory(_ m: RankingAPI.PvpMatch) {
+        guard m.canReplay else { return }
         rankedResult = nil; rankedError = nil
         aSnaps = m.teamA; bSnaps = m.teamB
         serverMaxHpA = Self.serverMaxHpDict(m.teamA, m.maxHpA)   // 저장된 실링(신규 로그) 우선, 구 로그면 nil→로컬 폴백

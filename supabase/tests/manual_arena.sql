@@ -35,7 +35,7 @@ BEGIN
     ASSERT result = repeated, 'duplicate returns originally committed response';
     SELECT * INTO record_row FROM public.manual_pet_mastery WHERE device_id = owner_id AND kind = 'fox';
     ASSERT record_row.wins = 1 AND record_row.alternate_wins = 1 AND record_row.original_wins = 0;
-    ASSERT NOT EXISTS (SELECT 1 FROM public.manual_pet_mastery WHERE kind = 'wolf'), 'unverified kind must not earn';
+    ASSERT NOT EXISTS (SELECT 1 FROM public.manual_pet_mastery WHERE kind = 'wolf'), 'ineligible kind must not earn';
     ASSERT (SELECT count(*) FROM public.manual_mastery_awards) = 1;
     BEGIN
         PERFORM public.manual_arena_commit(battle, gen_random_uuid(), 'public', next_request, 'command', 0, state, '{}');

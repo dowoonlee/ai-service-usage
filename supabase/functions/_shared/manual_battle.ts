@@ -97,6 +97,16 @@ export function makeBattle(a: BattlePetSnapshot[], b: BattlePetSnapshot[], seed:
   s.committedAI = chooseAI(s, 1); return s;
 }
 
+// Only the authenticated server start path uses this factory. Awards are based on
+// the frozen team and server-confirmed events, since collection ownership is local.
+export function makeOfficialBattle(a: BattlePetSnapshot[], b: BattlePetSnapshot[], seed: bigint, id: string,
+  branches: Record<string, Branch> = {}): { state: State; eligibleKinds: string[] } {
+  if (a.length !== 5 || b.length !== 5) throw new Error("invalid_team");
+  const state = makeBattle(a, b, seed, id, branches);
+  state.achievementsEligible = true;
+  return { state, eligibleKinds: state.teams[0].fighters.filter(f => f.pet.variant === 4).map(f => f.pet.kind) };
+}
+
 export function stat(f: Fighter, key: StatKind): number {
   let multiplier = 1;
   for (const e of f.effects) {
